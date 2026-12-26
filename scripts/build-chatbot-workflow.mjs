@@ -20,7 +20,7 @@ const imageRules = images.length ? `
 
 Ảnh minh hoạ có sẵn (mã: nội dung ảnh):
 ${images.map((i) => `- [[anh:${i.key}]]: ${i.desc}`).join("\n")}
-Khi câu trả lời hướng dẫn đúng việc có trong ảnh, viết nguyên mã đó trên một dòng riêng, ngay sau các bước; web sẽ hiện ảnh thay cho mã. Tối đa 2 ảnh. Không có ảnh phù hợp thì không chèn, không tự đặt mã mới. Người dùng xin ảnh mà không có ảnh phù hợp thì nói là chưa có.` : "";
+Mỗi khi câu trả lời chỉ cách làm một việc có trong danh sách trên, luôn viết nguyên mã của ảnh đó trên một dòng riêng ở cuối, kể cả khi câu trả lời ngắn hoặc người dùng không xin ảnh; web sẽ hiện ảnh thay cho mã. Tối đa 2 ảnh. Không có ảnh phù hợp thì không chèn, không tự đặt mã mới. Người dùng xin ảnh mà không có ảnh phù hợp thì nói là chưa có.` : "";
 
 // Chỉ đưa vào prompt giá trị cố định suy từ role/locale (locale đến từ cookie, người dùng sửa được).
 const ROLE = `{{ $json.body.role === 'admin' ? 'quản lý trung tâm hoặc giáo viên solo (chưa rõ là loại nào)' : $json.body.role === 'teacher' ? 'giáo viên của một trung tâm' : 'chưa rõ' }}`;
@@ -43,7 +43,9 @@ Cách trả lời:
 
 <huong_dan>
 ${guide}
-</huong_dan>`;
+</huong_dan>${images.length ? `
+
+Trước khi gửi, kiểm tra lại: câu trả lời có chỉ cách làm việc nào nằm trong danh sách ảnh minh hoạ không? Nếu có thì dòng cuối phải là mã ảnh của việc đó.` : ""}`;
 
 // Giới hạn chi phí: đếm TRƯỚC khi gọi Claude nên câu bị chặn không tốn tiền. Đổi mức ở 2 số này.
 // ponytail: static data chỉ ghi khi lượt chạy kết thúc → nhiều câu gửi đúng cùng lúc có thể lọt thêm vài câu;
