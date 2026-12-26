@@ -39,7 +39,7 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { orgId } = getScope();
+  const { userId, orgId } = getScope();
   if (await isOrgSuspended(orgId)) {
     const ts = await getTranslations("Suspended");
     return (
@@ -77,7 +77,7 @@ export default async function DashboardLayout({
             được bình thường thay vì bị cắt mất nội dung tràn màn hình. */}
         <div className="flex-1 min-h-0 overflow-auto flex flex-col">{children}</div>
       </div>
-      <SupportHub />
+      <SupportHub key={userId} userId={userId ?? ""} />
     </div>
   );
 }

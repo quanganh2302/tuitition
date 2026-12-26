@@ -40,10 +40,11 @@ const CHANNELS = [
   { key: "hotline", src: "/support/headphones.svg", bg: BRAND, art: HEADPHONES, href: LINKS.hotline },
 ].filter((c) => c.href !== "");
 
-const ChannelIcon = ({ c, size }: { c: (typeof CHANNELS)[number]; size: number }) => (
+// artClass chỉ áp vào hình bên trong, vòng tròn nền đứng yên.
+const ChannelIcon = ({ c, size, artClass = "" }: { c: (typeof CHANNELS)[number]; size: number; artClass?: string }) => (
   <span className="relative block shrink-0" style={{ width: size, height: size }}>
     {c.bg && <span className="absolute rounded-full" style={{ background: c.bg, ...CIRCLE }} />}
-    <Image src={c.src} alt="" width={size} height={size} className="absolute object-contain" style={c.art} />
+    <Image src={c.src} alt="" width={size} height={size} className={`absolute object-contain ${artClass}`} style={c.art} />
   </span>
 );
 
@@ -65,13 +66,38 @@ const BotText = ({ text }: { text: string }) => (
   </>
 );
 
+const HEADER_BTN =
+  "w-9 h-9 flex items-center justify-center rounded-full enabled:hover:bg-[#f7f7f7] disabled:opacity-40 disabled:cursor-not-allowed";
+const ICON = {
+  width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "#141414",
+  strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
+} as const;
+
 type Msg = { from: "user" | "bot"; text: string };
+// id do /api/chat cấp ở câu đầu; bot nhớ ngữ cảnh theo id này.
+type Conv = { id?: string; msgs: Msg[] };
+
+const loadConv = (key: string): Conv => {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    if (Array.isArray(c?.msgs)) return c;
+  } catch {} // server render hoặc trình duyệt chặn storage
+  return { msgs: [] };
+};
 
 // Khung chat với trợ lý ảo — gọi /api/chat (route này proxy sang n8n, xem src/app/api/chat/route.ts).
-const ChatView = ({ msgs, setMsgs, big }: { msgs: Msg[]; setMsgs: (fn: (m: Msg[]) => Msg[]) => void; big: boolean }) => {
+const ChatView = ({ conv, setConv, loading, setLoading, big }: {
+  conv: Conv;
+  setConv: React.Dispatch<React.SetStateAction<Conv>>;
+  loading: boolean;
+  setLoading: (loading: boolean) => void;
+  big: boolean;
+}) => {
   const t = useTranslations("Support");
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { msgs } = conv;
+  const add = (from: Msg["from"], text: string, id?: string) =>
+    setConv((c) => ({ id: id ?? c.id, msgs: [...c.msgs, { from, text }] }));
   const lastRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -87,19 +113,19 @@ const ChatView = ({ msgs, setMsgs, big }: { msgs: Msg[]; setMsgs: (fn: (m: Msg[]
     const text = input.trim();
     if (!text || loading) return;
     setInput("");
-    setMsgs((m) => [...m, { from: "user", text }]);
+    add("user", text);
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, chatId: conv.id }),
       });
       const data = await res.json().catch(() => ({}));
       const reply = res.ok ? data.reply : t(`chat_error_${data.error ?? "failed"}`);
-      setMsgs((m) => [...m, { from: "bot", text: reply }]);
+      add("bot", reply, data.chatId);
     } catch {
-      setMsgs((m) => [...m, { from: "bot", text: t("chat_error_failed") }]);
+      add("bot", t("chat_error_failed"));
     } finally {
       setLoading(false);
     }
@@ -149,12 +175,21 @@ const ChatView = ({ msgs, setMsgs, big }: { msgs: Msg[]; setMsgs: (fn: (m: Msg[]
   );
 };
 
-const SupportHub = () => {
+const SupportHub = ({ userId }: { userId: string }) => {
   const [open, setOpen] = useState(false);
   const [chat, setChat] = useState(false);
   const [big, setBig] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  // Giữ chat khi F5, tách theo tài khoản; đóng tab là hết. Lúc mới tải panel luôn đóng nên không lệch hydration.
+  const key = `chat:${userId}`;
+  const [conv, setConv] = useState(() => loadConv(key));
+  const [loading, setLoading] = useState(false);
   const t = useTranslations("Support");
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(conv));
+    } catch {}
+  }, [key, conv]);
 
   useEffect(() => {
     if (!open) return;
@@ -174,13 +209,6 @@ const SupportHub = () => {
           <div className="flex items-start justify-between gap-2">
             {chat ? (
               <div className="flex items-center gap-2 min-w-0">
-                <button
-                  onClick={() => setChat(false)}
-                  aria-label={t("chat_back")}
-                  className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full hover:bg-[#f7f7f7] text-[#141414] text-lg"
-                >
-                  ←
-                </button>
                 <ChannelIcon c={CHANNELS[0]} size={36} />
                 <h2 className="text-[17px] font-bold leading-6 text-[#141414] truncate">{t("chatbot_name")}</h2>
               </div>
@@ -192,37 +220,59 @@ const SupportHub = () => {
             )}
             <div className="flex shrink-0">
               {chat && (
-                <button
-                  onClick={() => setBig(!big)}
-                  aria-label={t(big ? "chat_shrink" : "chat_expand")}
-                  title={t(big ? "chat_shrink" : "chat_expand")}
-                  className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#f7f7f7]"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#141414" strokeWidth="1.5" aria-hidden>
-                    <path d={big ? "M14 2 9 7m0-4v4h4M2 14l5-5m-4 0h4v4" : "M9 7l5-5m-4 0h4v4M7 9l-5 5m0-4v4h4"} />
-                  </svg>
-                </button>
+                <>
+                  {/* TODO: chưa có chức năng lịch sử, mới để sẵn icon (Lucide "history"). */}
+                  <button type="button" disabled aria-label={t("chat_history")} title={t("chat_history")} className={HEADER_BTN}>
+                    <svg {...ICON}>
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5m4-1v5l4 2" />
+                    </svg>
+                  </button>
+                  {/* Bong bóng của Tabler "message-circle-plus", dấu cộng đổi thành huy hiệu tròn đặc. */}
+                  <button
+                    type="button"
+                    onClick={() => setConv({ msgs: [] })}
+                    disabled={loading || !conv.msgs.length}
+                    aria-label={t("chat_new")}
+                    title={t("chat_new")}
+                    className={HEADER_BTN}
+                  >
+                    <svg {...ICON}>
+                      <path d="M10.5 19.9A9.9 9.9 0 0 1 7.7 19L3 20l1.3-3.9C1.976 12.663 2.874 8.228 6.4 5.726c3.526-2.501 8.59-2.296 11.845.48 1.5 1.28 2.4 2.92 2.7 4.6" />
+                      <circle cx="17.5" cy="17.5" r="5.5" fill="#141414" stroke="none" />
+                      <path d="M17.5 14.9v5.2m-2.6-2.6h5.2" stroke="#fff" strokeWidth="1.6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBig(!big)}
+                    aria-label={t(big ? "chat_shrink" : "chat_expand")}
+                    title={t(big ? "chat_shrink" : "chat_expand")}
+                    className={HEADER_BTN}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#141414" strokeWidth="1.5" aria-hidden>
+                      <path d={big ? "M14 2 9 7m0-4v4h4M2 14l5-5m-4 0h4v4" : "M9 7l5-5m-4 0h4v4M7 9l-5 5m0-4v4h4"} />
+                    </svg>
+                  </button>
+                </>
               )}
               <button
                 onClick={() => setOpen(false)}
                 aria-label={t("close")}
-                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#f7f7f7]"
+                className={HEADER_BTN}
               >
                 <Image src="/support/close.svg" alt="" width={12} height={12} />
               </button>
             </div>
           </div>
           {chat ? (
-            <ChatView msgs={msgs} setMsgs={setMsgs} big={big} />
+            <ChatView conv={conv} setConv={setConv} loading={loading} setLoading={setLoading} big={big} />
           ) : (
           <div className="mt-4 flex flex-col gap-2">
             {CHANNELS.map((c) => {
               const inner = (
                 <>
                   {/* Trợ lý ảo là kênh chính: nền vàng + mascot nhún 3 nhịp khi mở panel (tắt nếu máy bật giảm chuyển động). */}
-                  <span className={c.href ? "" : "motion-safe:animate-[bounce_1s_ease-in-out_3]"}>
-                    <ChannelIcon c={c} size={44} />
-                  </span>
+                  <ChannelIcon c={c} size={44} artClass={c.href ? "" : "motion-safe:animate-[bounce_1s_ease-in-out_3]"} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-semibold text-[#141414] truncate">
                       {t(`${c.key}_name`)}
@@ -252,7 +302,10 @@ const SupportHub = () => {
         </div>
       ) : (
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setChat(false); // luôn mở ở danh sách kênh (khung chat không có nút quay lại)
+            setOpen(true);
+          }}
           aria-label={t("open")}
           title={t("open")}
           className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg hover:scale-105 transition-transform"
