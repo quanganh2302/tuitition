@@ -35,7 +35,7 @@ const Pagination = ({ page, count }: { page: number; count: number }) => {
   };
   return (
     // pr-20: chừa chỗ cho nút hỗ trợ nổi 56px ở góc phải dưới (SupportHub), không thì nó đè nút "Sau".
-    <div className="p-4 pr-20 max-lg:pl-0 max-lg:pr-16 max-lg:gap-2 mt-auto shrink-0 flex items-center justify-between text-gray-500">
+    <div className="p-4 pr-20 max-lg:pl-0 max-lg:pr-20 max-lg:gap-2 mt-auto shrink-0 flex items-center justify-between text-gray-500">
       <button
         disabled={!hasPrev}
         className="py-2 px-4 max-lg:min-h-10 max-lg:px-3 rounded-md bg-slate-200 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
@@ -45,7 +45,11 @@ const Pagination = ({ page, count }: { page: number; count: number }) => {
       >
         {t("prev")}
       </button>
-      <div className="flex items-center gap-2 max-lg:gap-0.5 text-sm">
+      {/* Điện thoại: dãy số trang không đủ chỗ → chỉ hiện "trang / tổng". */}
+      <span className="sm:hidden text-sm">
+        {page} / {Math.max(1, totalPages)}
+      </span>
+      <div className="hidden sm:flex items-center gap-2 max-lg:gap-0.5 text-sm">
         {getPageList(page, totalPages).map((p, i) =>
           p === "..." ? (
             <span key={`dots-${i}`} className="px-1 text-gray-400">

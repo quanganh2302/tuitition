@@ -23,6 +23,7 @@ const SortButton = () => {
     <button
       onClick={onClick}
       title={next === "asc" ? t("sort_old_new") : t("sort_new_old")}
+      aria-label={next === "asc" ? t("sort_old_new") : t("sort_new_old")}
       className="w-8 h-8 flex items-center justify-center rounded-full bg-lucasYellow"
     >
       <Image src="/sort.png" alt={t("sort")} width={14} height={14} />

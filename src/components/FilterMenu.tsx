@@ -43,6 +43,8 @@ const FilterMenu = ({ param, options }: { param: string; options: Opt[] }) => {
           current ? "bg-lucasYellow ring-2 ring-yellow-400" : "bg-lucasYellow"
         }`}
         title={t("filter")}
+        aria-label={t("filter")}
+        aria-expanded={open}
       >
         <Image src="/filter.png" alt={t("filter")} width={14} height={14} />
       </button>

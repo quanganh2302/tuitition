@@ -116,7 +116,7 @@ const LessonListPage = async ({
   const [data, count] = await prisma.$transaction([
     prisma.classSession.findMany({
       where: query,
-      orderBy: { date: sort },
+      orderBy: [{ date: sort }, { id: "asc" }],
       include: { class: true },
       take: ITEM_PER_PAGE,
       skip: ITEM_PER_PAGE * (p - 1),

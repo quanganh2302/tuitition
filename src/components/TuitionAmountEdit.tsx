@@ -58,7 +58,7 @@ const TuitionAmountEdit = ({
           setOpen(true);
         }}
         className={`${focusRing} min-h-10 ${label
-          ? "rounded text-left text-sm text-red-700 underline underline-offset-2"
+          ? "rounded text-left max-lg:text-right text-sm text-red-700 underline underline-offset-2"
           : "flex w-10 items-center justify-center rounded-full bg-lucasSky hover:brightness-95"}`}
       >
         {label ?? <Image src="/update.png" alt="" width={18} height={18} />}

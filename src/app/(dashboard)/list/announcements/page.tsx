@@ -51,7 +51,9 @@ const AnnouncementListPage = async ({
         {item.month}/{item.year}
       </td>
       <td>
-        {item.totalAmount.toLocaleString("vi-VN")}₫
+        {/* 1 khối duy nhất: ở dạng thẻ, td là flex nên 2 phần tử rời sẽ ép nhau. */}
+        <div>
+        <span className="whitespace-nowrap">{item.totalAmount.toLocaleString("vi-VN")}₫</span>
         {extra && (
           <div>
             <TuitionAmountEdit
@@ -64,6 +66,7 @@ const AnnouncementListPage = async ({
             />
           </div>
         )}
+        </div>
       </td>
       <td>
         {canManage ? (
@@ -124,7 +127,7 @@ const AnnouncementListPage = async ({
   const [data, count] = await prisma.$transaction([
     prisma.monthlyTuition.findMany({
       where: query,
-      orderBy: [{ year: sort }, { month: sort }],
+      orderBy: [{ year: sort }, { month: sort }, { id: "asc" }],
       include: { student: true, class: true },
       take: ITEM_PER_PAGE,
       skip: ITEM_PER_PAGE * (p - 1),

@@ -121,7 +121,7 @@ const ParentListPage = async ({
   const [rawData, count] = await prisma.$transaction([
     prisma.parent.findMany({
       where: query,
-      orderBy: { parentName: sort },
+      orderBy: [{ parentName: sort }, { id: "asc" }],
       include: {
         students: true,
       },

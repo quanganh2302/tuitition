@@ -134,7 +134,7 @@ const StudentListPage = async ({
   const [data, count] = await prisma.$transaction([
     prisma.student.findMany({
       where: query,
-      orderBy: { createdAt: sort },
+      orderBy: [{ createdAt: sort }, { id: "asc" }],
       take: ITEM_PER_PAGE,
       skip: ITEM_PER_PAGE * (p - 1),
       include: {
