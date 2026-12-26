@@ -9,6 +9,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+// Đã đăng nhập xong từ trang này mà chưa tải lại tab: form Clerk Elements kẹt ở trạng thái
+// "xong", lần sau quay lại (đăng xuất) sẽ ra trang trống → phải tải lại trang.
+let formUsed = false;
+
 const LoginPage = () => {
   const { isLoaded, isSignedIn, user } = useUser();
   const t = useTranslations("Auth");
@@ -19,10 +23,13 @@ const LoginPage = () => {
     const role = user?.publicMetadata.role as string | undefined;
 
     if (role) {
+      formUsed = true;
       // super-admin ở ngoài (dashboard) → trang /platform riêng.
       router.push(role === "superadmin" ? "/platform" : `/${role}`);
+    } else if (formUsed && isLoaded && !isSignedIn) {
+      window.location.reload();
     }
-  }, [user, router]);
+  }, [user, router, isLoaded, isSignedIn]);
 
   return (
     <div className="h-screen flex items-center justify-center bg-lucasSkyLight">
