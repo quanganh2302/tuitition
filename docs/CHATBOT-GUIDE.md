@@ -12,8 +12,8 @@
 
 ## 2. Các nút trên màn hình
 
-- Menu bên trái: Trang chủ, Giáo viên (chỉ quản lý thấy), Học viên, Lớp học, Buổi học, Học phí, Lương, Đăng xuất. Trên màn hình nhỏ, menu chỉ hiện biểu tượng.
-- Trong các danh sách: nút tròn vàng ở góc trên bên phải là thêm mới; ở mỗi dòng, cột "Thao tác" có nút xem, nút sửa (tròn xanh) và nút xoá (tròn tím).
+- Menu bên trái: Trang chủ, Giáo viên (chỉ quản lý thấy), Học viên, Lớp học, Buổi học, Học phí, Lương, Đăng xuất. Trên điện thoại và máy tính bảng, bấm nút ☰ ở góc trên bên trái để mở menu.
+- Trong các danh sách: nút tròn vàng ở góc trên bên phải là thêm mới; ở mỗi dòng (trên điện thoại mỗi dòng là một thẻ) có nút xem, nút sửa (tròn xanh) và nút xoá (tròn tím).
 - Chuông ở góc trên bên phải: các khoản học phí chưa đóng.
 - Có nút đổi ngôn ngữ Tiếng Việt / Tiếng Anh ở thanh trên cùng.
 
@@ -28,30 +28,30 @@ Thứ tự nên làm:
 
 ## 4. Học viên
 
-- Thêm: menu "Học viên", bấm nút tròn vàng, điền họ tên, địa chỉ (bắt buộc), "Học phí / buổi", chọn lớp nếu đã có, tick "Đang theo học", bấm "Tạo".
+- Thêm: menu "Học viên", bấm nút tròn vàng, điền họ tên, địa chỉ (bắt buộc), "Học phí / buổi" (bắt buộc), tick "Đang theo học", chọn lớp ở mục "Chọn lớp học" nếu đã có, bấm "Tạo".
 - "Đang theo học" không được tick sẵn khi thêm mới. Quên tick thì lớp chỉ có học viên đó sẽ không tự sinh buổi học.
-- Chọn nhiều lớp: giữ Ctrl (hoặc ⌘ trên Mac) rồi bấm từng lớp.
+- Chọn lớp: tick một hoặc nhiều lớp trong danh sách, có ô tìm theo tên.
 - Mỗi học viên có một mức học phí/buổi riêng, dùng chung cho mọi lớp học viên đó học.
-- Quản lý trung tâm chọn "Giáo viên phụ trách". Bỏ trống thì chỉ quản lý nhìn thấy học viên đó. Giáo viên tự thêm thì học viên tự thuộc về mình.
+- Quản lý trung tâm chọn "Giáo viên phụ trách". Bỏ trống thì chỉ quản lý nhìn thấy học viên đó. Giáo viên solo bỏ trống thì học viên tự thuộc về mình. Giáo viên tự thêm thì học viên tự thuộc về mình.
 - Học viên nghỉ học: bấm sửa, bỏ tick "Đang theo học". Không nên xoá, vì xoá có thể làm mất lịch sử điểm danh.
 
 ## 5. Lớp học
 
-- Tạo lớp: menu "Lớp học", bấm nút tròn vàng, điền tên lớp, loại lớp, ngày dạy trong tuần, giờ bắt đầu, giờ kết thúc, chọn học viên, bấm "Tạo".
+- Tạo lớp: menu "Lớp học", bấm nút tròn vàng, điền tên lớp, giáo viên (nếu có ô này), loại lớp, chọn "Thứ trong tuần", giờ bắt đầu, giờ kết thúc, tick học viên ở mục "Danh sách học viên", bấm "Tạo".
 - Mỗi lớp chỉ có một ngày dạy trong tuần. Học 2 buổi một tuần thì tạo 2 lớp.
 - Có 3 kiểu lớp:
-  - Gia sư (1 kèm 1).
-  - Lớp trung tâm (nhóm): có danh sách học viên, điểm danh từng người.
-  - Lớp nhóm theo sĩ số: tick "Lớp nhóm theo sĩ số (không cần hồ sơ HS)". Chỉ nhập số học sinh mỗi buổi, không điểm danh từng người.
-- Báo trùng lịch: giáo viên đã có lớp khác cùng giờ. Đổi ngày hoặc giờ, hoặc tick "Tôi vẫn muốn tạo lớp trùng giờ".
-- Lớp ngừng dạy: bấm sửa, điền "Ngày kết thúc". Để trống nghĩa là lớp vẫn đang học. Không nên xoá lớp đã có buổi học.
+  - "Gia sư 1 kèm 1".
+  - "Trung tâm" (lớp nhóm): có danh sách học viên, điểm danh từng người.
+  - Lớp nhóm theo sĩ số: tick "Lớp nhóm theo sĩ số". Không cần lập danh sách học viên, chỉ nhập số học sinh mỗi buổi, không điểm danh từng người.
+- Báo trùng lịch: giáo viên đã có lớp khác cùng giờ. Đổi ngày hoặc giờ, hoặc tick "Tôi vẫn muốn lưu lớp trùng giờ".
+- Lớp ngừng dạy: bấm sửa, điền "Ngày kết thúc". Để trống nghĩa là lớp vẫn đang học. Lớp đã có buổi học được ghi nhận thì không xoá được.
 
 ## 6. Buổi học và điểm danh
 
 - Buổi học tự sinh theo ngày dạy của lớp, không tạo bằng tay. Danh sách "Buổi học" chỉ có các buổi đến hôm nay; buổi sắp tới xem ở lịch.
-- Điểm danh: menu "Buổi học", bấm nút sửa ở buổi cần điểm danh, chọn "Đã dạy", tick những học viên có mặt (mặc định tick sẵn tất cả), bấm "Lưu điểm danh".
+- Điểm danh: menu "Buổi học", bấm nút sửa ở buổi cần điểm danh, chọn "Đã dạy", tick những học viên có mặt (mặc định tick sẵn tất cả; có nút "Tất cả có mặt" và "Bỏ chọn tất cả"), bấm "Lưu điểm danh".
 - Buổi nghỉ: cũng mở buổi đó, chọn "Nghỉ dạy" rồi lưu. Buổi nghỉ không tính học phí và không tính lương.
-- Không nên xoá buổi nghỉ: buổi thuộc tháng hiện tại sẽ được tự tạo lại. Hãy chọn "Nghỉ dạy".
+- Không xoá được buổi nằm trong lịch của tháng hiện tại, vì hệ thống sẽ tự tạo lại. Hãy chọn "Nghỉ dạy".
 - Không điểm danh được buổi chưa tới ngày.
 - Lớp mới tạo giữa tháng có thể hiện cả các buổi từ đầu tháng. Buổi nào thực tế không dạy thì để nguyên "Chưa điểm danh" hoặc chọn "Nghỉ dạy", đều không tính tiền.
 - Lớp nhóm theo sĩ số: không điểm danh ở "Buổi học". Vào "Lớp học", bấm "Ghi buổi" ở dòng của lớp, nhập ngày và số học sinh, bấm "Lưu". Tiền buổi tự tính và sửa tay được.
@@ -66,8 +66,9 @@ Phạm vi tự sinh buổi: từ ngày 1 của tháng hiện tại đến hôm n
 ## 7. Dạy thay
 
 - Chỉ có ở trung tâm từ 2 giáo viên trở lên, và chỉ quản lý gán được.
-- Cách gán: mở form điểm danh của buổi đó, chọn người ở ô "Giáo viên dạy (dạy thay)", bấm "Lưu điểm danh".
+- Cách gán: mở form điểm danh của buổi đó, chọn người ở ô "Giáo viên đứng lớp", bấm "Lưu điểm danh".
 - Chỉ gán được khi buổi đã tới ngày, chưa gán trước được.
+- Người dạy thay thấy buổi được giao trong danh sách "Buổi học" và lịch của mình.
 - Lương buổi đó trả cho người dạy thay, tính theo đơn giá của giáo viên phụ trách lớp. Học phí của học viên không đổi.
 
 ## 8. Học phí
@@ -77,7 +78,7 @@ Phạm vi tự sinh buổi: từ ngày 1 của tháng hiện tại đến hôm n
 - Học viên vắng mặt thì không tính tiền buổi đó.
 - Chốt: menu "Học phí", chọn tháng ở ô lọc, bấm "Chốt tháng". Không chọn tháng thì chốt tháng hiện tại. Không chốt được tháng tương lai. Nên chốt khi đã dạy và điểm danh xong cả tháng.
 - Đã đóng tiền: bấm vào nhãn "Chưa đóng" để đổi thành "Đã đóng". Bấm lại để đổi ngược.
-- Khoản đã chốt không tự tính lại, kể cả khi đổi học phí/buổi hay bấm chốt lần nữa. Muốn đổi thì bấm nút sửa ở dòng đó và nhập số tiền mới (nút này chỉ hiện trên màn hình lớn).
+- Khoản đã chốt không tự tính lại, kể cả khi đổi học phí/buổi hay bấm chốt lần nữa. Muốn đổi thì bấm nút sửa ở dòng đó, nhập số tiền mới rồi bấm "Lưu".
 - Điểm danh thêm buổi sau khi chốt: dòng đó hiện chữ đỏ kèm số tiền chênh lệch. Bấm vào chữ đỏ rồi "Lưu" để cập nhật.
 - Sửa lại một buổi đã điểm danh từ trước lúc chốt thì không có cảnh báo, cần tự kiểm tra và sửa số tiền.
 
@@ -94,15 +95,15 @@ Xem ở menu "Lương", chọn tháng rồi bấm "Xem". Chỉ tính buổi "Đ�
 - Giáo viên solo: con số này là thu nhập = tổng học phí/buổi của từng lượt học viên có mặt, cộng tiền các buổi lớp nhóm theo sĩ số. Không phụ thuộc đã chốt học phí hay đã thu tiền chưa.
 - Giáo viên trung tâm: lương = tổng tiền các buổi mình thực dạy.
   - Buổi gia sư: đơn giá gia sư/buổi.
-  - Buổi lớp trung tâm: mốc cố định/buổi + số học sinh có mặt × hệ số/học sinh.
-  - Buổi lớp nhóm theo sĩ số: mốc của lớp + (số học sinh − 1) × tiền mỗi học sinh thêm.
-- Ví dụ lớp trung tâm: mốc 100.000₫, hệ số 20.000₫, có mặt 5 học sinh thì buổi đó được 200.000₫.
-- Đơn giá do quản lý đặt trong hồ sơ giáo viên, mục "Tham số lương". Giáo viên không tự sửa được.
+  - Buổi lớp trung tâm: mức cố định mỗi buổi + số học viên có mặt × mức tính thêm mỗi học viên.
+  - Buổi lớp nhóm theo sĩ số: mức cố định của lớp + (số học viên − 1) × tiền cộng thêm mỗi học viên.
+- Ví dụ lớp trung tâm: mức cố định 100.000₫, mỗi học viên thêm 20.000₫, có mặt 5 học sinh thì buổi đó được 200.000₫.
+- Đơn giá do quản lý đặt trong hồ sơ giáo viên, mục "Đơn giá giảng dạy". Giáo viên không tự sửa được.
 - Tiền buổi được chốt lúc điểm danh. Đổi đơn giá sau đó không làm đổi các buổi cũ, trừ khi mở buổi cũ và lưu điểm danh lại.
 
 ## 10. Quản lý giáo viên (chỉ quản lý trung tâm)
 
-- Thêm: menu "Giáo viên", bấm nút tròn vàng, đặt tên đăng nhập và mật khẩu (ít nhất 8 ký tự), điền họ tên và tham số lương, bấm "Tạo". Sau đó gửi tên đăng nhập và mật khẩu cho giáo viên.
+- Thêm: menu "Giáo viên", bấm nút tròn vàng, đặt tên đăng nhập và mật khẩu (ít nhất 8 ký tự), điền họ tên và đơn giá giảng dạy, bấm "Tạo". Sau đó gửi tên đăng nhập và mật khẩu cho giáo viên.
 - Mặc định tối đa 3 giáo viên. Khi đủ, form thêm giáo viên hiện nút "Gửi yêu cầu nâng hạn mức" để quản trị hệ thống duyệt.
 - Chỉ xoá được giáo viên chưa có lớp, học viên phụ trách và buổi dạy nào.
 - Giáo viên quên mật khẩu: quản lý bấm sửa giáo viên đó, nhập mật khẩu mới, bấm "Cập nhật". Để trống ô mật khẩu là giữ mật khẩu cũ.

@@ -1,1 +1,15 @@
-[]
+[
+  { "key": "them-hoc-vien", "desc": "Các bước thêm học viên mới, từ menu Học viên đến nút Tạo" },
+  { "key": "hoc-vien-nghi-hoc", "desc": "Học viên nghỉ học: mở sửa học viên và bỏ tick Đang theo học" },
+  { "key": "tao-lop", "desc": "Các bước tạo lớp trung tâm hoặc gia sư có danh sách học viên" },
+  { "key": "lop-theo-si-so", "desc": "Các bước tạo lớp nhóm theo sĩ số, không cần danh sách học viên" },
+  { "key": "ngung-lop", "desc": "Ngừng một lớp: mở sửa lớp và điền Ngày kết thúc" },
+  { "key": "diem-danh", "desc": "Các bước điểm danh một buổi học đã dạy" },
+  { "key": "buoi-nghi", "desc": "Báo buổi nghỉ: mở buổi học và chọn Nghỉ dạy" },
+  { "key": "day-thay", "desc": "Quản lý gán giáo viên dạy thay cho một buổi" },
+  { "key": "chot-hoc-phi", "desc": "Chọn tháng và bấm nút Chốt tháng ở trang Học phí" },
+  { "key": "da-dong-hoc-phi", "desc": "Đánh dấu học viên đã đóng tiền: bấm vào nhãn Chưa đóng" },
+  { "key": "sua-hoc-phi", "desc": "Sửa số tiền của một khoản học phí đã chốt" },
+  { "key": "xem-luong", "desc": "Xem bảng lương theo tháng ở trang Lương" },
+  { "key": "them-giao-vien", "desc": "Các bước thêm giáo viên và đơn giá giảng dạy (chỉ quản lý trung tâm)" }
+]
