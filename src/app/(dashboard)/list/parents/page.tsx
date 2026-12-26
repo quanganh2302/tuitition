@@ -28,8 +28,8 @@ const ParentListPage = async ({
 
   const columns = [
     { header: t("col_info"), accessor: "info" },
-    { header: t("col_students"), accessor: "students", className: "hidden md:table-cell" },
-    { header: tc("phone"), accessor: "phone", className: "hidden lg:table-cell" },
+    { header: t("col_students"), accessor: "students" },
+    { header: tc("phone"), accessor: "phone" },
     ...(canManage
       ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
@@ -51,11 +51,11 @@ const ParentListPage = async ({
           <h3 className="font-semibold ">{item.parentName}</h3>
         </div>
       </td>
-      <td className="hidden md:table-cell">
+      <td>
         {" "}
         {item.students.map((student) => student.studentName).join(",")}
       </td>
-      <td className="hidden lg:table-cell">{item.phone}</td>
+      <td>{item.phone}</td>
       <td>
         <div className="flex items-center gap-2">
           {canManage && (
@@ -133,13 +133,13 @@ const ParentListPage = async ({
   const data = sanitizePrismaData(rawData);
 
   return (
-    <div className="bg-white p-4 rounded-md flex-1 m-4 mt-0 flex flex-col min-h-0">
+    <div className="bg-white p-4 rounded-md flex-1 max-lg:flex-[1_0_auto] m-4 mt-0 flex flex-col lg:min-h-0">
       {/* TOP */}
-      <div className="flex items-center justify-between">
-        <h1 className=" hidden md:block text-lg font-semibold">{t("title")}</h1>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold whitespace-nowrap">{t("title")}</h1>
         <div className="flex flex-col md:flex-row items-center gap-4  w-full md:w-auto">
           <TableSearch />
-          <div className="flex items-center gap-4 self-end">
+          <div className="flex items-center gap-4 self-end flex-wrap justify-end">
             <FilterMenu
               param="sex"
               options={[
@@ -154,7 +154,7 @@ const ParentListPage = async ({
         </div>
       </div>
       {/* LIST */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 max-lg:flex-none lg:min-h-0 lg:overflow-y-auto">
         <Table columns={columns} renderRow={renderRow} data={data} />
       </div>
       {/* PAGINATION */}

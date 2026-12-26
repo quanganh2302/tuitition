@@ -36,13 +36,13 @@ const Menu = async () => {
   // Solo → nhãn "Giáo viên" đổi thành "Lịch dạy của tôi". Nhận diện độc lập active org (lib/solo).
   const isSolo = role === "admin" && (await isSoloAdmin(scope.userId));
   return (
-    <div className="mt-4 text-sm flex-1 flex flex-col min-h-0">
+    <div className="mt-4 text-sm flex-1 flex flex-col min-h-0 max-lg:overflow-y-auto">
       {menuItems.map((group, i) => (
         <div
           className={`flex flex-col gap-2 ${i === menuItems.length - 1 ? "mt-auto" : ""}`}
           key={group.titleKey}
         >
-          <span className="hidden lg:block text-gray-400 font-light my-4">
+          <span className="block text-gray-400 font-light my-4">
             {t(group.titleKey)}
           </span>
           {group.items.map((item) => {
@@ -56,10 +56,10 @@ const Menu = async () => {
                 <Link
                   href={item.href}
                   key={item.key}
-                  className="flex items-center justify-center lg:justify-start gap-4 text-gray-500 py-2 md:px-2 rounded-md hover:bg-lucasSkyLight"
+                  className="flex items-center gap-4 text-gray-500 py-2 max-lg:min-h-11 px-2 rounded-md hover:bg-lucasSkyLight"
                 >
                   <Image src={item.icon} alt="" width={20} height={20} />
-                  <span className="hidden lg:block">{label}</span>
+                  <span>{label}</span>
                 </Link>
               );
             }

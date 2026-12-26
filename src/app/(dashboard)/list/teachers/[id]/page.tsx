@@ -101,16 +101,16 @@ const SingleTeacherPage = async ({
             style={{ backgroundImage: `url(${dailyBgImage(`teacher-${teacher.id}`)})` }}
           >
             <div className="absolute inset-0 z-0 bg-black/20" />
-            <div className="relative z-10 w-1/3">
+            <div className="relative z-10 w-1/3 max-sm:w-auto max-sm:shrink-0">
               <Image
                 src={teacher.avatar || "/noAvatar.png"}
                 alt=""
                 width={144}
                 height={144}
-                className="w-36 h-36 rounded-full object-cover"
+                className="w-20 h-20 sm:w-36 sm:h-36 rounded-full object-cover"
               />
             </div>
-            <div className="relative z-10 w-2/3 flex flex-col justify-between gap-4 text-white">
+            <div className="relative z-10 w-2/3 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0 max-sm:[overflow-wrap:anywhere] flex flex-col justify-between gap-4 text-white">
               <div className="flex items-center gap-4">
                 <h1 className="text-2xl font-semibold">{teacher.teacherName}</h1>
                 {role === "admin" && (

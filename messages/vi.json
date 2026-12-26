@@ -1,5 +1,7 @@
 {
   "Menu": {
+    "open": "Mở menu",
+    "close": "Đóng menu",
     "section_menu": "MENU",
     "section_other": "KHÁC",
     "home": "Trang chủ",

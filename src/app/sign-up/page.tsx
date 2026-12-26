@@ -92,7 +92,7 @@ const SignUpPage = () => {
       <div className="min-h-screen flex items-center justify-center bg-lucasSkyLight py-10">
         <form
           onSubmit={verify}
-          className="bg-white p-12 rounded-md shadow-2xl flex flex-col gap-3 w-[360px]"
+          className="bg-white p-6 sm:p-12 rounded-md shadow-2xl flex flex-col gap-3 w-[360px] max-w-[calc(100vw-2rem)]"
         >
           <h1 className="text-xl font-bold flex items-center gap-2">
             <Image src="/logo.png" alt="" width={24} height={24} />
@@ -137,7 +137,7 @@ const SignUpPage = () => {
     <div className="min-h-screen flex items-center justify-center bg-lucasSkyLight py-10">
       <form
         onSubmit={submit}
-        className="bg-white p-12 rounded-md shadow-2xl flex flex-col gap-3 w-[360px]"
+        className="bg-white p-6 sm:p-12 rounded-md shadow-2xl flex flex-col gap-3 w-[360px] max-w-[calc(100vw-2rem)]"
       >
         <h1 className="text-xl font-bold flex items-center gap-2">
           <Image src="/logo.png" alt="" width={24} height={24} />

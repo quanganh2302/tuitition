@@ -62,8 +62,8 @@ const SalaryPage = async ({
 
   const columns = [
     { header: ts("col_teacher"), accessor: "teacherName" },
-    { header: ts("col_sessions"), accessor: "sessions", className: "hidden md:table-cell" },
-    { header: ts("col_substitutes"), accessor: "substitutes", className: "hidden md:table-cell" },
+    { header: ts("col_sessions"), accessor: "sessions" },
+    { header: ts("col_substitutes"), accessor: "substitutes" },
     { header: ts("col_total"), accessor: "total" },
   ];
 
@@ -73,8 +73,8 @@ const SalaryPage = async ({
       className="border-b border-gray-200 even:bg-slate-50 text-sm hover:bg-lucasPurpleLight"
     >
       <td className="p-4 font-semibold">{item.teacherName}</td>
-      <td className="hidden md:table-cell">{item.sessions}</td>
-      <td className="hidden md:table-cell">{item.substitutes}</td>
+      <td>{item.sessions}</td>
+      <td>{item.substitutes}</td>
       <td className="font-medium">
         {item.total.toLocaleString("vi-VN")}₫
       </td>
@@ -85,7 +85,7 @@ const SalaryPage = async ({
     <div className="bg-white p-4 rounded-md flex-1 m-4 mt-0">
       {/* TOP */}
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <h1 className="hidden md:block text-lg font-semibold">{ts("title")}</h1>
+        <h1 className="text-lg font-semibold">{ts("title")}</h1>
         <form className="flex items-center gap-2">
           <input
             type="month"

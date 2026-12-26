@@ -10,7 +10,7 @@ const CountChart = ({ center, priv }: { center: number; priv: number }) => {
     { name: "Trung tâm", count: center, fill: "#C3EBFA" },
   ];
   return (
-    <div className="relative w-full h-[75%]">
+    <div className="relative w-full flex-1 min-h-0">
       <ResponsiveContainer>
         <RadialBarChart
           cx="50%"

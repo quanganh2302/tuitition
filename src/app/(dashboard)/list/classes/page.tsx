@@ -32,7 +32,7 @@ const ClassListPage = async ({
     { header: t("col_name"), accessor: "name" },
     { header: t("col_day"), accessor: "day" },
     { header: t("col_time"), accessor: "startTime" },
-    { header: t("col_type"), accessor: "type", className: "hidden md:table-cell" },
+    { header: t("col_type"), accessor: "type" },
     ...(canManage
       ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
@@ -71,7 +71,7 @@ const ClassListPage = async ({
           timeZone: "UTC",
         })}
       </td>
-      <td className="hidden md:table-cell">
+      <td>
         {item.type === "PRIVATE" ? t("type_private") : t("type_center")}
       </td>
       <td>
@@ -145,13 +145,13 @@ const ClassListPage = async ({
     prisma.class.count({ where: query }),
   ]);
   return (
-    <div className="bg-white p-4 rounded-md flex-1 m-4 mt-0 flex flex-col min-h-0">
+    <div className="bg-white p-4 rounded-md flex-1 max-lg:flex-[1_0_auto] m-4 mt-0 flex flex-col lg:min-h-0">
       {/* TOP */}
-      <div className="flex items-center justify-between">
-        <h1 className=" hidden md:block text-lg font-semibold">{t("title")}</h1>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold whitespace-nowrap">{t("title")}</h1>
         <div className="flex flex-col md:flex-row items-center gap-4  w-full md:w-auto">
           <TableSearch />
-          <div className="flex items-center gap-4 self-end">
+          <div className="flex items-center gap-4 self-end flex-wrap justify-end">
             <FilterMenu
               param="day"
               options={[
@@ -171,7 +171,7 @@ const ClassListPage = async ({
         </div>
       </div>
       {/* LIST */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 max-lg:flex-none lg:min-h-0 lg:overflow-y-auto">
         <Table columns={columns} renderRow={renderRow} data={data} />
       </div>
       {/* PAGINATION */}

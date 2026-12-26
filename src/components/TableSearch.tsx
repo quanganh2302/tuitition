@@ -32,7 +32,7 @@ const TableSearch = () => {
         clearTimeout(timer.current);
         push((e.currentTarget[0] as HTMLInputElement).value);
       }}
-      className="w-full md:w-auto flex items-center gap-2 text-xs rounded-full ring-[1.5px] ring-gray-300 px-2"
+      className="w-full md:w-auto flex items-center gap-2 text-base lg:text-xs rounded-full ring-[1.5px] ring-gray-300 px-2"
     >
       <Image src="/search.png" alt="" width={14} height={14} />
       <input
@@ -40,7 +40,7 @@ const TableSearch = () => {
         placeholder={t("search_by_name")}
         defaultValue={params.get("search") ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className="w-[200px] p-2 bg-transparent outline-none"
+        className="w-full lg:w-[200px] p-2 bg-transparent outline-none"
       />
     </form>
   );

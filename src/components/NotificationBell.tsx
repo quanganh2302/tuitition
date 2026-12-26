@@ -35,7 +35,7 @@ const NotificationBell = ({ items, count }: { items: UnpaidItem[]; count: number
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-72 bg-white rounded-md shadow-lg z-20 p-2 text-sm">
+          <div className="absolute right-0 mt-2 w-72 max-sm:fixed max-sm:inset-x-4 max-sm:top-14 max-sm:w-auto bg-white rounded-md shadow-lg z-20 p-2 text-sm">
             <div className="px-2 py-1 font-semibold border-b border-gray-100">
               {t("title", { count })}
             </div>

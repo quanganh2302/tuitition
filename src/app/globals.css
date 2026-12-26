@@ -100,3 +100,68 @@
   font-size: 11px !important;
   margin-bottom: 4px;
 }
+
+/* ===== Danh sách dạng thẻ trên điện thoại/máy tính bảng (components/Table.tsx) ===== */
+@media (max-width: 1023px) {
+  .card-table,
+  .card-table tbody,
+  .card-table tr {
+    display: block;
+  }
+  .card-table thead {
+    display: none;
+  }
+  .card-table tbody {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  }
+  .card-table tr {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 12px 16px;
+    min-width: 0;
+  }
+  .card-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .card-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: #6b7280;
+    font-weight: 400;
+  }
+  .card-table td[data-label]:empty::after {
+    content: "—";
+  }
+  /* Ô đầu = tên → tiêu đề thẻ, không cần nhãn */
+  .card-table td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 16px;
+  }
+  .card-table td:first-child::before {
+    content: none;
+  }
+  .card-table td:last-child:not([data-label]) {
+    justify-content: flex-end;
+    padding-top: 10px;
+  }
+  .card-table td a > button {
+    width: 40px;
+    height: 40px;
+  }
+  .card-table tr:has(> .card-empty) {
+    grid-column: 1 / -1;
+    border: none;
+  }
+  .card-table td.card-empty {
+    justify-content: center;
+  }
+}

@@ -61,19 +61,19 @@ const PlatformPage = async () => {
 
   const columns = [
     { header: t("col_center"), accessor: "name" },
-    { header: t("col_type"), accessor: "orgType", className: "hidden md:table-cell" },
+    { header: t("col_type"), accessor: "orgType" },
     { header: t("col_teachers"), accessor: "teachers" },
     { header: t("col_limit"), accessor: "limit" },
     { header: t("col_students"), accessor: "students" },
-    { header: t("col_revenue"), accessor: "revenue", className: "hidden md:table-cell" },
-    { header: t("col_created"), accessor: "createdAt", className: "hidden lg:table-cell" },
+    { header: t("col_revenue"), accessor: "revenue" },
+    { header: t("col_created"), accessor: "createdAt" },
     { header: t("col_status"), accessor: "status" },
   ];
 
   const renderRow = (item: (typeof rows)[number]) => (
     <tr key={item.id} className="border-b border-gray-200 even:bg-slate-50 text-sm">
       <td className="p-4 font-semibold">{item.name}</td>
-      <td className="hidden md:table-cell">{item.orgType}</td>
+      <td>{item.orgType}</td>
       <td>{item.teachers}</td>
       <td>
         <div className="flex items-center gap-2">
@@ -88,8 +88,8 @@ const PlatformPage = async () => {
         </div>
       </td>
       <td>{item.students}</td>
-      <td className="hidden md:table-cell">{item.revenue.toLocaleString("vi-VN")}₫</td>
-      <td className="hidden lg:table-cell">{item.createdAt}</td>
+      <td>{item.revenue.toLocaleString("vi-VN")}₫</td>
+      <td>{item.createdAt}</td>
       <td>
         <div className="flex items-center gap-2">
           {item.suspended && (

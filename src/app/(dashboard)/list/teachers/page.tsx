@@ -35,9 +35,9 @@ const TeacherListPage = async ({
 
   const columns = [
     { header: t("col_teacher"), accessor: "info" },
-    { header: t("col_subject"), accessor: "subject", className: "hidden md:table-cell" },
-    { header: t("col_classes"), accessor: "classes", className: "hidden md:table-cell" },
-    { header: tc("phone"), accessor: "phone", className: "hidden lg:table-cell" },
+    { header: t("col_subject"), accessor: "subject" },
+    { header: t("col_classes"), accessor: "classes" },
+    { header: tc("phone"), accessor: "phone" },
     ...(role === "admin"
       ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
@@ -64,9 +64,9 @@ const TeacherListPage = async ({
           <p className="text-xs text-gray-500">{item.email}</p>
         </Link>
       </td>
-      <td className="hidden md:table-cell">{item.subject || "-"}</td>
-      <td className="hidden md:table-cell">{item._count.classes}</td>
-      <td className="hidden lg:table-cell">{item.phone}</td>
+      <td>{item.subject || "-"}</td>
+      <td>{item._count.classes}</td>
+      <td>{item.phone}</td>
       <td>
         <div className="flex items-center gap-2">
           <Link href={`/list/teachers/${item.id}`}>
@@ -117,12 +117,12 @@ const TeacherListPage = async ({
   ]);
 
   return (
-    <div className="bg-white p-4 rounded-md flex-1 m-4 mt-0 flex flex-col min-h-0">
-      <div className="flex items-center justify-between">
-        <h1 className="hidden md:block text-lg font-semibold">{t("title")}</h1>
+    <div className="bg-white p-4 rounded-md flex-1 max-lg:flex-[1_0_auto] m-4 mt-0 flex flex-col lg:min-h-0">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold whitespace-nowrap">{t("title")}</h1>
         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
           <TableSearch />
-          <div className="flex items-center gap-4 self-end">
+          <div className="flex items-center gap-4 self-end flex-wrap justify-end">
             <FilterMenu
               param="sex"
               options={[
@@ -138,7 +138,7 @@ const TeacherListPage = async ({
           </div>
         </div>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 max-lg:flex-none lg:min-h-0 lg:overflow-y-auto">
         <Table columns={columns} renderRow={renderRow} data={data} />
       </div>
       <Pagination page={p} count={count} />

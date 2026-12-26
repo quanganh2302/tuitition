@@ -1,5 +1,6 @@
 import Menu from "@/components/Menu";
 import Navbar from "@/components/Navbar";
+import Sidebar from "@/components/Sidebar";
 import Skeleton from "@/components/Skeleton";
 import SignedOutRedirect from "@/components/SignedOutRedirect";
 import SupportHub from "@/components/SupportHub";
@@ -52,24 +53,21 @@ export default async function DashboardLayout({
     );
   }
   return (
-    <div className="h-screen flex">
+    <div className="h-dvh flex">
       <SignedOutRedirect />
       {/* LEFT */}
-      <div className="w-[14%] md:w-[8%] lg:w-[16%] xl:w-[14%] p-4 flex flex-col h-full">
-        <Link
-          href="/"
-          className="flex items-center justify-center lg:justify-start gap-2"
-        >
+      <Sidebar>
+        <Link href="/" className="flex items-center gap-2">
           <Image src="/logo.png" alt="logo" width={32} height={32} />
-          <span className="hidden lg:block font-bold">SchooLucas</span>
+          <span className="font-bold">SchooLucas</span>
         </Link>
         {/* Menu/Navbar cần truy vấn (solo?, thông báo) → không để chúng chặn khung trang. */}
         <Suspense fallback={<Skeleton className="mt-8 h-72" />}>
           <Menu />
         </Suspense>
-      </div>
+      </Sidebar>
       {/* RIGHT */}
-      <div className="w-[86%] md:w-[92%] lg:w-[84%] xl:w-[86%] bg-[#F7F8FA] overflow-hidden flex flex-col">
+      <div className="w-full lg:w-[84%] xl:w-[86%] bg-[#F7F8FA] overflow-hidden flex flex-col">
         <Suspense fallback={<Skeleton className="m-4 h-9" />}>
           <Navbar />
         </Suspense>

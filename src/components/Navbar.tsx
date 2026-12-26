@@ -61,9 +61,9 @@ const Navbar = async () => {
   }
 
   return (
-    <div className="flex items-center justify-between p-4">
+    <div className="flex items-center justify-between p-4 max-lg:pl-16">
       {/* SEARCH BAR */}
-      <div className="hidden md:flex items-center gap-2 text-xs rounded-full ring-[1.5px] ring-gray-300 px-2">
+      <div className="hidden lg:flex items-center gap-2 text-xs rounded-full ring-[1.5px] ring-gray-300 px-2">
         <Image src="/search.png" alt="" width={14} height={14} />
         <input
           type="text"
@@ -72,11 +72,11 @@ const Navbar = async () => {
         />
       </div>
       {/* ICONS AND USER */}
-      <div className="flex items-center gap-6 justify-end w-full">
+      <div className="flex items-center gap-4 sm:gap-6 justify-end w-full min-w-0">
         <LanguageSwitcher current={locale} />
         <NotificationBell items={items} count={unpaidCount} />
-        <div className="flex flex-col">
-          <span className="text-xs leading-3 font-medium">{displayName}</span>
+        <div className="flex flex-col min-w-0">
+          <span className="text-xs leading-4 lg:leading-3 font-medium max-lg:truncate">{displayName}</span>
           <span className="text-[10px] text-gray-500 text-right">
             {scope.role ? t(`role_${scope.role}`) : ""}
           </span>

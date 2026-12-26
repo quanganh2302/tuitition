@@ -29,10 +29,10 @@ const StudentListPage = async ({
 
   const columns = [
     { header: t("col_info"), accessor: "info" },
-    { header: t("col_schedule"), accessor: "days", className: "hidden md:table-cell" },
-    { header: t("col_tuition"), accessor: "tuition", className: "hidden md:table-cell" },
-    { header: tc("phone"), accessor: "phone", className: "hidden lg:table-cell" },
-    { header: tc("address"), accessor: "address", className: "hidden lg:table-cell" },
+    { header: t("col_schedule"), accessor: "days" },
+    { header: t("col_tuition"), accessor: "tuition" },
+    { header: tc("phone"), accessor: "phone" },
+    { header: tc("address"), accessor: "address" },
     ...(canManage
       ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
@@ -61,16 +61,16 @@ const StudentListPage = async ({
           </h3>
         </div>
       </td>
-      <td className="hidden md:table-cell">
+      <td>
         {item.classes.length > 0
           ? item.classes.map((cls) => td(cls.date)).join(", ")
           : t("no_schedule")}
       </td>
-      <td className="hidden md:table-cell">
+      <td>
         {item.tuition ? Number(item.tuition).toLocaleString("vi-VN") : "0"} VND
       </td>
-      <td className="hidden lg:table-cell">{item.phone}</td>
-      <td className="hidden lg:table-cell">{item.address}</td>
+      <td>{item.phone}</td>
+      <td>{item.address}</td>
       <td>
         <div className="flex items-center gap-2">
           <Link href={`/list/students/${item.id}`}>
@@ -145,13 +145,13 @@ const StudentListPage = async ({
   ]);
 
   return (
-    <div className="bg-white p-4 rounded-md flex-1 m-4 mt-0 flex flex-col min-h-0">
+    <div className="bg-white p-4 rounded-md flex-1 max-lg:flex-[1_0_auto] m-4 mt-0 flex flex-col lg:min-h-0">
       {/* TOP */}
-      <div className="flex items-center justify-between">
-        <h1 className=" hidden md:block text-lg font-semibold">{t("title")}</h1>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold whitespace-nowrap">{t("title")}</h1>
         <div className="flex flex-col md:flex-row items-center gap-4  w-full md:w-auto">
           <TableSearch />
-          <div className="flex items-center gap-4 self-end">
+          <div className="flex items-center gap-4 self-end flex-wrap justify-end">
             <FilterMenu
               param="study"
               options={[
@@ -166,7 +166,7 @@ const StudentListPage = async ({
         </div>
       </div>
       {/* LIST */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 max-lg:flex-none lg:min-h-0 lg:overflow-y-auto">
         <Table columns={columns} renderRow={renderRow} data={data} />
       </div>
       {/* PAGINATION */}

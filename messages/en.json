@@ -1,5 +1,7 @@
 {
   "Menu": {
+    "open": "Open menu",
+    "close": "Close menu",
     "section_menu": "MENU",
     "section_other": "OTHER",
     "home": "Home",

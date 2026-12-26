@@ -41,7 +41,7 @@ const PeriodNav = ({
       <button
         type="button"
         onClick={() => go(0)}
-        className="relative px-3 h-7 rounded-full bg-lucasPurpleLight hover:bg-lucasPurple text-xs text-gray-600"
+        className="relative px-3 h-7 whitespace-nowrap rounded-full bg-lucasPurpleLight hover:bg-lucasPurple text-xs text-gray-600"
       >
         <span className={pending ? "invisible" : undefined}>{resetLabel}</span>
         {pending && (
