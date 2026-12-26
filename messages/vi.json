@@ -486,6 +486,8 @@
     "hotline_name": "Hotline",
     "hotline_desc": "Hỗ trợ trực tiếp",
     "chat_back": "Quay lại",
+    "chat_expand": "Phóng to",
+    "chat_shrink": "Thu nhỏ",
     "chat_greeting": "Xin chào! Mình là trợ lý ảo. Bạn cần hỗ trợ gì?",
     "chat_placeholder": "Nhập câu hỏi...",
     "chat_send": "Gửi",

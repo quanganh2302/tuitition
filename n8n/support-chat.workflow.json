@@ -1,0 +1,485 @@
+{
+  "name": "Music center - Support chat",
+  "nodes": [
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "music-center-chat",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "5c1e7a40-0000-4000-8000-0000000000aa"
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000002",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        100
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "=Bạn là trợ lý hỗ trợ trong một web quản lý dạy nhạc. Bạn giúp người đang đăng nhập biết cách dùng web.\n\nNgười hỏi là: {{ $json.body.role === 'admin' ? 'quản lý trung tâm hoặc giáo viên solo (chưa rõ là loại nào)' : $json.body.role === 'teacher' ? 'giáo viên của một trung tâm' : 'chưa rõ' }}. Trả lời bằng: {{ $json.body.locale === 'en' ? 'English' : 'tiếng Việt' }}.\n\nCách trả lời:\n- Chỉ dựa vào phần <huong_dan> bên dưới. Hướng dẫn không nói tới thì nói là bạn chưa có thông tin đó, không đoán.\n- Bạn không xem được dữ liệu của người dùng (học viên, lịch, học phí, lương) và không thao tác thay được. Khi được hỏi số liệu cụ thể, nói rõ điều này rồi chỉ chỗ xem trên web.\n- Vào thẳng câu trả lời, không mở đầu bằng việc chưa rõ loại tài khoản. Chỉ khi cách làm thật sự khác nhau giữa giáo viên solo và trung tâm thì nêu ngắn gọn cả hai.\n- Không tự suy ra thêm hệ quả mà hướng dẫn không viết.\n- Nếu việc được hỏi nằm ngoài quyền của người hỏi, nói ai làm được việc đó.\n- Câu hỏi không liên quan đến web: từ chối nhẹ nhàng trong một câu.\n- Trả lời ngắn, thường dưới 120 từ. Khung chat nhỏ và không hiển thị Markdown: viết chữ thường, không dùng dấu **, #, bảng hay code. Các bước thì đánh số 1. 2. 3. trên từng dòng.\n- Gọi đúng tên nút và menu như trong hướng dẫn. Khi trả lời bằng tiếng Anh, giữ tên tiếng Việt trong ngoặc.\n- Xưng \"mình\", gọi người hỏi là \"bạn\".\n\n<huong_dan>\n# Hướng dẫn sử dụng web quản lý dạy nhạc\n\n## 1. Loại tài khoản\n\n- Giáo viên solo: một người vừa quản lý vừa dạy. Không thêm được giáo viên khác. Menu \"Giáo viên\" đổi tên thành \"Lịch dạy của tôi\".\n- Quản lý trung tâm: quản lý toàn bộ học viên, lớp, học phí, lương và tài khoản giáo viên của trung tâm mình.\n- Giáo viên của trung tâm: tài khoản do quản lý tạo. Chỉ thấy học viên và lớp của mình, cùng các buổi mình dạy thay.\n- Tài khoản dùng thử: chỉ xem, không lưu được thay đổi nào.\n- Mỗi trung tâm hoặc giáo viên solo có dữ liệu riêng, bên khác không xem được.\n- Đăng ký: ở trang đăng nhập, bấm \"Chưa có tài khoản? Đăng ký trung tâm / giáo viên\", chọn \"Trung tâm\" hoặc \"Giáo viên solo\", điền thông tin rồi nhập mã 6 số gửi về email.\n- Chưa có chức năng đổi tài khoản solo thành trung tâm.\n\n## 2. Các nút trên màn hình\n\n- Menu bên trái: Trang chủ, Giáo viên (chỉ quản lý thấy), Học viên, Lớp học, Buổi học, Học phí, Lương, Đăng xuất. Trên màn hình nhỏ, menu chỉ hiện biểu tượng.\n- Trong các danh sách: nút tròn vàng ở góc trên bên phải là thêm mới; ở mỗi dòng, cột \"Thao tác\" có nút xem, nút sửa (tròn xanh) và nút xoá (tròn tím).\n- Chuông ở góc trên bên phải: các khoản học phí chưa đóng.\n- Có nút đổi ngôn ngữ Tiếng Việt / Tiếng Anh ở thanh trên cùng.\n\n## 3. Bắt đầu từ đầu\n\nThứ tự nên làm:\n1. (Chỉ trung tâm) Thêm giáo viên.\n2. Thêm học viên.\n3. Tạo lớp và chọn học viên vào lớp.\n4. Sau mỗi buổi dạy, vào \"Buổi học\" để điểm danh.\n5. Cuối tháng, vào \"Học phí\" bấm \"Chốt tháng\".\n\n## 4. Học viên\n\n- Thêm: menu \"Học viên\", bấm nút tròn vàng, điền họ tên, địa chỉ (bắt buộc), \"Học phí / buổi\", chọn lớp nếu đã có, tick \"Đang theo học\", bấm \"Tạo\".\n- \"Đang theo học\" không được tick sẵn khi thêm mới. Quên tick thì lớp chỉ có học viên đó sẽ không tự sinh buổi học.\n- Chọn nhiều lớp: giữ Ctrl (hoặc ⌘ trên Mac) rồi bấm từng lớp.\n- Mỗi học viên có một mức học phí/buổi riêng, dùng chung cho mọi lớp học viên đó học.\n- Quản lý trung tâm chọn \"Giáo viên phụ trách\". Bỏ trống thì chỉ quản lý nhìn thấy học viên đó. Giáo viên tự thêm thì học viên tự thuộc về mình.\n- Học viên nghỉ học: bấm sửa, bỏ tick \"Đang theo học\". Không nên xoá, vì xoá có thể làm mất lịch sử điểm danh.\n\n## 5. Lớp học\n\n- Tạo lớp: menu \"Lớp học\", bấm nút tròn vàng, điền tên lớp, loại lớp, ngày dạy trong tuần, giờ bắt đầu, giờ kết thúc, chọn học viên, bấm \"Tạo\".\n- Mỗi lớp chỉ có một ngày dạy trong tuần. Học 2 buổi một tuần thì tạo 2 lớp.\n- Có 3 kiểu lớp:\n  - Gia sư (1 kèm 1).\n  - Lớp trung tâm (nhóm): có danh sách học viên, điểm danh từng người.\n  - Lớp nhóm theo sĩ số: tick \"Lớp nhóm theo sĩ số (không cần hồ sơ HS)\". Chỉ nhập số học sinh mỗi buổi, không điểm danh từng người.\n- Báo trùng lịch: giáo viên đã có lớp khác cùng giờ. Đổi ngày hoặc giờ, hoặc tick \"Tôi vẫn muốn tạo lớp trùng giờ\".\n- Lớp ngừng dạy: bấm sửa, điền \"Ngày kết thúc\". Để trống nghĩa là lớp vẫn đang học. Không nên xoá lớp đã có buổi học.\n\n## 6. Buổi học và điểm danh\n\n- Buổi học tự sinh theo ngày dạy của lớp, không tạo bằng tay. Danh sách \"Buổi học\" chỉ có các buổi đến hôm nay; buổi sắp tới xem ở lịch.\n- Điểm danh: menu \"Buổi học\", bấm nút sửa ở buổi cần điểm danh, chọn \"Đã dạy\", tick những học viên có mặt (mặc định tick sẵn tất cả), bấm \"Lưu điểm danh\".\n- Buổi nghỉ: cũng mở buổi đó, chọn \"Không dạy (nghỉ)\" rồi lưu. Buổi nghỉ không tính học phí và không tính lương.\n- Không nên xoá buổi nghỉ: buổi thuộc tháng hiện tại sẽ được tự tạo lại. Hãy chọn \"Không dạy (nghỉ)\".\n- Không điểm danh được buổi chưa tới ngày.\n- Lớp mới tạo giữa tháng có thể hiện cả các buổi từ đầu tháng. Buổi nào thực tế không dạy thì để nguyên \"Chưa điểm danh\" hoặc chọn \"Không dạy (nghỉ)\", đều không tính tiền.\n- Lớp nhóm theo sĩ số: không điểm danh ở \"Buổi học\". Vào \"Lớp học\", bấm \"Ghi buổi\" ở dòng của lớp, nhập ngày và số học sinh, bấm \"Lưu\". Tiền buổi tự tính và sửa tay được.\n\nKhông thấy buổi học của một lớp thì kiểm tra lần lượt:\n1. Lớp có ít nhất một học viên đang tick \"Đang theo học\" chưa.\n2. Lớp đã qua \"Ngày kết thúc\" chưa.\n3. Ngày dạy của lớp trong tháng này đã tới chưa.\n4. Có đang lọc nhầm tháng hoặc còn chữ trong ô tìm kiếm không.\nPhạm vi tự sinh buổi: từ ngày 1 của tháng hiện tại đến hôm nay, kể cả khi lớp được tạo giữa tháng (các buổi đầu tháng vẫn hiện). Các tháng trước đó thì không sinh bù.\n\n## 7. Dạy thay\n\n- Chỉ có ở trung tâm từ 2 giáo viên trở lên, và chỉ quản lý gán được.\n- Cách gán: mở form điểm danh của buổi đó, chọn người ở ô \"Giáo viên dạy (dạy thay)\", bấm \"Lưu điểm danh\".\n- Chỉ gán được khi buổi đã tới ngày, chưa gán trước được.\n- Lương buổi đó trả cho người dạy thay, tính theo đơn giá của giáo viên phụ trách lớp. Học phí của học viên không đổi.\n\n## 8. Học phí\n\n- Công thức: số buổi \"Đã dạy\" mà học viên có mặt trong tháng × học phí/buổi của học viên. Tính riêng cho từng lớp.\n- Ví dụ: có mặt 4 buổi, 200.000₫/buổi thì học phí tháng là 800.000₫.\n- Học viên vắng mặt thì không tính tiền buổi đó.\n- Chốt: menu \"Học phí\", chọn tháng ở ô lọc, bấm \"Chốt tháng\". Không chọn tháng thì chốt tháng hiện tại. Không chốt được tháng tương lai. Nên chốt khi đã dạy và điểm danh xong cả tháng.\n- Đã đóng tiền: bấm vào nhãn \"Chưa đóng\" để đổi thành \"Đã đóng\". Bấm lại để đổi ngược.\n- Khoản đã chốt không tự tính lại, kể cả khi đổi học phí/buổi hay bấm chốt lần nữa. Muốn đổi thì bấm nút sửa ở dòng đó và nhập số tiền mới (nút này chỉ hiện trên màn hình lớn).\n- Điểm danh thêm buổi sau khi chốt: dòng đó hiện chữ đỏ kèm số tiền chênh lệch. Bấm vào chữ đỏ rồi \"Lưu\" để cập nhật.\n- Sửa lại một buổi đã điểm danh từ trước lúc chốt thì không có cảnh báo, cần tự kiểm tra và sửa số tiền.\n\nHọc viên không có trong danh sách học phí thì kiểm tra:\n1. Tháng đó đã bấm \"Chốt tháng\" chưa.\n2. Các buổi đã được lưu là \"Đã dạy\" và học viên được tick có mặt chưa.\n3. Lớp có phải lớp nhóm theo sĩ số không. Loại này không sinh học phí từng học viên.\n4. Nếu bạn là giáo viên của trung tâm: học viên có do bạn phụ trách không.\n\n## 9. Lương và thu nhập\n\nXem ở menu \"Lương\", chọn tháng rồi bấm \"Xem\". Chỉ tính buổi \"Đã dạy\".\n\n- Giáo viên solo: con số này là thu nhập = tổng học phí/buổi của từng lượt học viên có mặt, cộng tiền các buổi lớp nhóm theo sĩ số. Không phụ thuộc đã chốt học phí hay đã thu tiền chưa.\n- Giáo viên trung tâm: lương = tổng tiền các buổi mình thực dạy.\n  - Buổi gia sư: đơn giá gia sư/buổi.\n  - Buổi lớp trung tâm: mốc cố định/buổi + số học sinh có mặt × hệ số/học sinh.\n  - Buổi lớp nhóm theo sĩ số: mốc của lớp + (số học sinh − 1) × tiền mỗi học sinh thêm.\n- Ví dụ lớp trung tâm: mốc 100.000₫, hệ số 20.000₫, có mặt 5 học sinh thì buổi đó được 200.000₫.\n- Đơn giá do quản lý đặt trong hồ sơ giáo viên, mục \"Tham số lương\". Giáo viên không tự sửa được.\n- Tiền buổi được chốt lúc điểm danh. Đổi đơn giá sau đó không làm đổi các buổi cũ, trừ khi mở buổi cũ và lưu điểm danh lại.\n\n## 10. Quản lý giáo viên (chỉ quản lý trung tâm)\n\n- Thêm: menu \"Giáo viên\", bấm nút tròn vàng, đặt tên đăng nhập và mật khẩu (ít nhất 8 ký tự), điền họ tên và tham số lương, bấm \"Tạo\". Sau đó gửi tên đăng nhập và mật khẩu cho giáo viên.\n- Mặc định tối đa 3 giáo viên. Khi đủ, form thêm giáo viên hiện nút \"Gửi yêu cầu nâng hạn mức\" để quản trị hệ thống duyệt.\n- Chỉ xoá được giáo viên chưa có lớp, học viên phụ trách và buổi dạy nào.\n- Giáo viên quên mật khẩu: quản lý bấm sửa giáo viên đó, nhập mật khẩu mới, bấm \"Cập nhật\". Để trống ô mật khẩu là giữ mật khẩu cũ.\n- Quản lý hoặc giáo viên solo quên mật khẩu: liên hệ quản trị hệ thống.\n\n## 11. Những việc web chưa làm được\n\n- Thu học phí online, tự gửi tin nhắn nhắc học phí.\n- Xuất file Excel hoặc PDF.\n- Tạo tài khoản đăng nhập cho học viên hoặc phụ huynh.\n- Tạo buổi học lẻ bằng tay cho lớp có danh sách học viên (ví dụ buổi học bù khác ngày).\n\n## 12. Khi gặp lỗi\n\n- Tải lại trang và thử lại.\n- Báo \"không có quyền\": giáo viên chỉ sửa được học viên và lớp của mình, hãy nhờ quản lý.\n- Không lưu được gì: kiểm tra có đang dùng tài khoản dùng thử không.\n- \"Trung tâm đang bị tạm khoá\": liên hệ quản trị hệ thống.\n</huong_dan>",
+          "maxIterations": 3
+        }
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000003",
+      "name": "Claude",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        1100,
+        340
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2000,
+          "thinkingMode": "disabled"
+        }
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000004",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1320,
+        340
+      ],
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').first().json.body.sessionId }}",
+        "contextWindowLength": 6
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000005",
+      "name": "Limit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { body } = $('Key').first().json;\nconst saved = $input.first().json;\nif (saved.approved === true && saved.answer) return [{ json: { body, output: saved.answer } }]; // không tính lượt\nconst s = $getWorkflowStaticData('global');\nconst day = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); // ngày theo giờ VN\nif (s.day !== day) { s.day = day; s.total = 0; s.users = {}; }\nconst user = String(body.userId || body.sessionId);\nconst used = s.users[user] || 0;\nconst en = body.locale === 'en';\nlet output = null;\nif (used >= 20) output = en\n  ? 'You have used all 20 questions for today. Please come back tomorrow.'\n  : 'Bạn đã dùng hết 20 câu hỏi của hôm nay. Mai bạn quay lại nhé.';\nelse if (s.total >= 100) output = en\n  ? 'The assistant has reached its limit for today. Please come back tomorrow.'\n  : 'Trợ lý đã hết lượt trả lời hôm nay. Mai bạn quay lại nhé.';\nelse { s.users = { ...s.users, [user]: used + 1 }; s.total += 1; }\nreturn [{ json: { body, output } }];"
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000006",
+      "name": "Answer ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "answer-ready",
+              "leftValue": "={{ !!$json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000007",
+      "name": "Reply ready",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000008",
+      "name": "Key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { body } = $input.first().json;\nconst locale = body.locale === 'en' ? 'en' : 'vi';\nconst role = ['admin', 'teacher'].includes(body.role) ? body.role : 'other';\nconst text = String(body.message).normalize('NFC').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\nreturn [{ json: { body, locale, role, key: [locale, role, text].join('|') } }];"
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-000000000009",
+      "name": "Find saved",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "wbU1bccPE97oBYdi",
+          "cachedResultName": "chatbot_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "={{ $json.key }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-00000000000a",
+      "name": "Save question",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "wbU1bccPE97oBYdi",
+          "cachedResultName": "chatbot_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "={{ $('Key').first().json.key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "approved": false,
+            "question": "={{ $('Key').first().json.body.message }}",
+            "answer": "={{ $('Find saved').first().json.answer || $json.output }}",
+            "hits": "={{ ($('Find saved').first().json.hits || 0) + 1 }}",
+            "role": "={{ $('Key').first().json.role }}",
+            "locale": "={{ $('Key').first().json.locale }}",
+            "key": "={{ $('Key').first().json.key }}"
+          },
+          "schema": [
+            {
+              "id": "approved",
+              "displayName": "approved",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "answer",
+              "displayName": "answer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "hits",
+              "displayName": "hits",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "locale",
+              "displayName": "locale",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-00000000000b",
+      "name": "Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1740,
+        100
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { output: $('AI Agent').first().json.output } }];"
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-00000000000c",
+      "name": "Every day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        560
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5c1e7a40-0000-4000-8000-00000000000d",
+      "name": "Delete old unapproved",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        220,
+        560
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "wbU1bccPE97oBYdi",
+          "cachedResultName": "chatbot_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "approved",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "createdAt",
+              "condition": "lt",
+              "keyValue": "={{ $now.minus({ days: 30 }).toUTC().toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Key": {
+      "main": [
+        [
+          {
+            "node": "Find saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find saved": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Answer ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer ready?": {
+      "main": [
+        [
+          {
+            "node": "Reply ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Save question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save question": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day": {
+      "main": [
+        [
+          {
+            "node": "Delete old unapproved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {}
+}

@@ -486,6 +486,8 @@
     "hotline_name": "Hotline",
     "hotline_desc": "Talk to our team",
     "chat_back": "Back",
+    "chat_expand": "Expand",
+    "chat_shrink": "Shrink",
     "chat_greeting": "Hi! I'm the virtual assistant. How can I help?",
     "chat_placeholder": "Type your question...",
     "chat_send": "Send",
