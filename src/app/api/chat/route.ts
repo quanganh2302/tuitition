@@ -12,7 +12,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 const hits = new Map<string, number[]>();
 
 export async function POST(req: NextRequest) {
-  const { userId, role, orgId, isDemo } = getScope();
+  const { userId, role, orgId } = getScope();
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const url = process.env.N8N_CHAT_WEBHOOK_URL;
@@ -24,6 +24,9 @@ export async function POST(req: NextRequest) {
   if (!message) return NextResponse.json({ error: "failed" }, { status: 400 });
   if (message.length > MAX_LEN) return NextResponse.json({ error: "too_long" }, { status: 400 });
 
+  // Mỗi cuộc trò chuyện một id ngẫu nhiên do server cấp, web gửi lại ở các câu sau.
+  const chatId = /^[\w-]{36}$/.test(body.chatId) ? body.chatId : crypto.randomUUID();
+
   const now = Date.now();
   const recent = (hits.get(userId) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= LIMIT) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
@@ -33,11 +36,11 @@ export async function POST(req: NextRequest) {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-chat-secret": secret },
-      // sessionId = userId → n8n Chat Memory tách hội thoại theo người dùng; orgId để lọc tài liệu RAG theo trung tâm.
+      // sessionId = khoá Chat Memory của n8n: kèm userId nên không đọc được hội thoại của tài khoản khác, kèm chatId
+      // nên nhiều người dùng chung tài khoản demo cũng không lẫn nhau. orgId để lọc tài liệu RAG theo trung tâm.
       body: JSON.stringify({
         message,
-        // Demo nhiều người dùng chung → không nối bộ nhớ hội thoại, tránh lộ câu hỏi của người khác.
-        sessionId: isDemo ? crypto.randomUUID() : userId,
+        sessionId: `${userId}:${chatId}`,
         userId,
         orgId,
         role,
@@ -51,7 +54,7 @@ export async function POST(req: NextRequest) {
     const data = Array.isArray(raw) ? raw[0] : raw;
     const reply = data?.output ?? data?.reply;
     if (typeof reply !== "string") throw new Error("n8n: bad payload");
-    return NextResponse.json({ reply });
+    return NextResponse.json({ reply, chatId });
   } catch (err) {
     console.error("[chat]", err);
     return NextResponse.json({ error: "failed" }, { status: 502 });
