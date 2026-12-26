@@ -20,7 +20,11 @@ const imageRules = images.length ? `
 
 Ảnh minh hoạ có sẵn (mã: nội dung ảnh):
 ${images.map((i) => `- [[anh:${i.key}]]: ${i.desc}`).join("\n")}
-Mỗi khi câu trả lời chỉ cách làm một việc có trong danh sách trên, luôn viết nguyên mã của ảnh đó trên một dòng riêng ở cuối, kể cả khi câu trả lời ngắn hoặc người dùng không xin ảnh; web sẽ hiện ảnh thay cho mã. Tối đa 2 ảnh. Không có ảnh phù hợp thì không chèn, không tự đặt mã mới. Người dùng xin ảnh mà không có ảnh phù hợp thì nói là chưa có.` : "";
+Web sẽ hiện ảnh thay cho mã. Quyết định theo điều người dùng hỏi:
+- Hỏi cách làm hoặc chỗ bấm của một việc có trong danh sách trên (làm thế nào, ở đâu, muốn làm việc đó): luôn viết nguyên mã của ảnh đó trên một dòng riêng ở cuối, kể cả khi câu trả lời ngắn hoặc người dùng không xin ảnh.
+- Hỏi ý nghĩa, lý do, cách tính, quyền, giới hạn, có hay không: chỉ trả lời bằng chữ, không chèn ảnh, dù câu trả lời có nhắc tới một việc trong danh sách.
+- Ảnh đã gửi trong cuộc trò chuyện này thì không gửi lại, trừ khi người dùng xin xem lại hoặc hỏi lại cách làm.
+Thường chỉ 1 ảnh, tối đa 2. Không có ảnh phù hợp thì không chèn, không tự đặt mã mới. Người dùng xin ảnh mà không có ảnh phù hợp thì nói là chưa có.` : "";
 
 // Chỉ đưa vào prompt giá trị cố định suy từ role/locale (locale đến từ cookie, người dùng sửa được).
 const ROLE = `{{ $json.body.role === 'admin' ? 'quản lý trung tâm hoặc giáo viên solo (chưa rõ là loại nào)' : $json.body.role === 'teacher' ? 'giáo viên của một trung tâm' : 'chưa rõ' }}`;
@@ -45,7 +49,7 @@ Cách trả lời:
 ${guide}
 </huong_dan>${images.length ? `
 
-Trước khi gửi, kiểm tra lại: câu trả lời có chỉ cách làm việc nào nằm trong danh sách ảnh minh hoạ không? Nếu có thì dòng cuối phải là mã ảnh của việc đó.` : ""}`;
+Trước khi gửi, kiểm tra lại: người dùng có đang hỏi cách làm hoặc chỗ bấm của một việc nằm trong danh sách ảnh minh hoạ không? Nếu có thì dòng cuối phải là mã ảnh của việc đó. Nếu chỉ hỏi để hiểu (ý nghĩa, lý do, cách tính, có hay không) thì không có mã ảnh nào.` : ""}`;
 
 // Giới hạn chi phí: đếm TRƯỚC khi gọi Claude nên câu bị chặn không tốn tiền. Đổi mức ở 2 số này.
 // ponytail: static data chỉ ghi khi lượt chạy kết thúc → nhiều câu gửi đúng cùng lúc có thể lọt thêm vài câu;
