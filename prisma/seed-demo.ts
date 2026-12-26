@@ -1,4 +1,4 @@
-// Dựng lại "Trung tâm Demo" (tài khoản dùng thử công khai, chỉ xem) với dữ liệu giả của 3 tháng gần nhất.
+// Dựng lại "Trung tâm Demo" (tài khoản dùng thử công khai, chỉ xem) với dữ liệu giả của 12 tháng gần nhất.
 // Chỉ đụng dữ liệu của org có publicMetadata.demo = true. Chạy lại bất kỳ lúc nào để làm mới + đặt lại mật khẩu:
 //   node --env-file=.env -r ts-node/register/transpile-only prisma/seed-demo.ts
 //   (cần TS_NODE_COMPILER_OPTIONS='{"module":"CommonJS","moduleResolution":"node"}')
@@ -31,6 +31,9 @@ const studentNames = [
   "Đặng Phương Thảo", "Lý Nhật Minh", "Mai Thanh Trúc", "Trịnh Hải Nam", "Phan Ngọc Diệp", "Dương Gia Bảo",
   "Hồ Quỳnh Chi", "Võ Hoàng Long", "Tạ Minh Châu", "Đinh Anh Thư", "Cao Thiên Phúc", "Lương Hà My",
 ];
+
+// Học viên thứ i vào học từ tháng thứ mấy (0 = tháng đầu của 12 tháng), để doanh thu tăng dần.
+const joinMonth = [0, 0, 2, 4, 7, 0, 3, 8, 0, 1, 5, 9, 1, 2, 6, 9, 3, 7];
 
 // [tên lớp, giáo viên, loại, thứ, giờ, học viên, màu]
 const classes: [string, number, "CENTER" | "PRIVATE", Day, string, string, number[], string?][] = [
@@ -105,7 +108,8 @@ async function main() {
   });
 
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  const start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const joinDate = joinMonth.map((m) => new Date(now.getFullYear(), now.getMonth() - 11 + m, 1));
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   let n = 0;
   for (const [className, teacher, type, date, from, to, list, color] of classes) {
@@ -117,15 +121,17 @@ async function main() {
       },
     });
     const sessions = await prisma.classSession.createManyAndReturn({
-      data: weekdayOccurrences(date, start, yesterday).map((d) => ({ classId, orgId, date: d, status: "TAUGHT" as const, taughtById: teacherIds[teacher] })),
+      data: weekdayOccurrences(date, start, yesterday)
+        .filter((d) => list.some((i) => d >= joinDate[i]))
+        .map((d) => ({ classId, orgId, date: d, status: "TAUGHT" as const, taughtById: teacherIds[teacher] })),
     });
     await prisma.attendance.createMany({
-      data: sessions.flatMap((s) => list.map((i) => ({ classSessionId: s.id, studentId: studentIds[i], status: ++n % 9 === 0 ? "ABSENT" as const : "PRESENT" as const }))),
+      data: sessions.flatMap((s) => list.filter((i) => s.date >= joinDate[i]).map((i) => ({ classSessionId: s.id, studentId: studentIds[i], status: ++n % 9 === 0 ? "ABSENT" as const : "PRESENT" as const }))),
     });
   }
 
-  // Chốt học phí 2 tháng trước; tháng gần nhất để vài khoản chưa đóng cho có thông báo.
-  for (const back of [2, 1]) {
+  // Chốt học phí 11 tháng trước; tháng gần nhất để vài khoản chưa đóng cho có thông báo.
+  for (let back = 11; back >= 1; back--) {
     const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
     const period = { year: d.getFullYear(), month: d.getMonth() + 1 };
     await generateMonthlyTuition(period.year, period.month, undefined, orgId);
