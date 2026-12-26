@@ -22,7 +22,7 @@ const ParentListPage = async ({
 }) => {
   const scope = getScope();
   const { userId, role } = scope;
-  const canManage = role === "admin" || role === "teacher";
+  const canManage = role === "admin"; // server chỉ cho admin ghi phụ huynh
   const t = await getTranslations("Parents");
   const tc = await getTranslations("Common");
 
@@ -31,7 +31,7 @@ const ParentListPage = async ({
     { header: t("col_students"), accessor: "students", className: "hidden md:table-cell" },
     { header: tc("phone"), accessor: "phone", className: "hidden lg:table-cell" },
     ...(canManage
-      ? [{ header: tc("actions"), accessor: "actions", className: "hidden lg:table-cell" }]
+      ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
   ];
   const renderRow = (item: ParentList) => (
@@ -55,7 +55,7 @@ const ParentListPage = async ({
         {" "}
         {item.students.map((student) => student.studentName).join(",")}
       </td>
-      <td className="hidden md:table-cell">{item.phone}</td>
+      <td className="hidden lg:table-cell">{item.phone}</td>
       <td>
         <div className="flex items-center gap-2">
           {canManage && (

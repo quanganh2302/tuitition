@@ -34,7 +34,7 @@ const ClassListPage = async ({
     { header: t("col_time"), accessor: "startTime" },
     { header: t("col_type"), accessor: "type", className: "hidden md:table-cell" },
     ...(canManage
-      ? [{ header: tc("actions"), accessor: "actions", className: "hidden lg:table-cell" }]
+      ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
   ];
   const renderRow = (item: ClassList) => (
@@ -54,8 +54,8 @@ const ClassListPage = async ({
           <h3 className="font-semibold "> {item.className}</h3>
         </div>
       </td>
-      <td className="hidden md:table-cell">{td(item.date)}</td>
-      <td className="hidden md:table-cell">
+      <td>{td(item.date)}</td>
+      <td>
         {" "}
         {item.startTime.toLocaleTimeString("vi-VN", {
           hour: "2-digit",

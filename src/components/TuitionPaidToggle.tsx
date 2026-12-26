@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,12 @@ const TuitionPaidToggle = ({ id, paid }: { id: string; paid: boolean }) => {
   });
   const router = useRouter();
 
+  // router/t đổi tham chiếu sau router.refresh() → effect chạy lại; mỗi kết quả chỉ xử lý 1 lần.
+  const handled = useRef(state);
+
   useEffect(() => {
+    if (handled.current === state) return;
+    handled.current = state;
     if (state.success) router.refresh();
     else if (state.error) toast.error((state as any).message || t("error_generic"));
   }, [state, router, t]);

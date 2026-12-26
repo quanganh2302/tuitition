@@ -9,6 +9,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Student } from "@prisma/client";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import Skeleton from "@/components/Skeleton";
 
 const SingleStudentPage = async ({
   params: { id },
@@ -173,7 +175,9 @@ const SingleStudentPage = async ({
         <div className="mt-4 bg-white rounded-md p-4 flex flex-col overflow-hidden h-[600px] xl:h-auto xl:flex-1 xl:min-h-0">
           <h1>{t("schedule")}</h1>
           <div className="flex-1 min-h-0 mt-2">
-            <BigCalendarContainer type="studentId" id={student.id} focusDate={focusDate} />
+            <Suspense fallback={<Skeleton className="w-full h-full" />}>
+              <BigCalendarContainer type="studentId" id={student.id} focusDate={focusDate} />
+            </Suspense>
           </div>
         </div>
       </div>
@@ -191,7 +195,9 @@ const SingleStudentPage = async ({
             absentLabel={t("absent_label")}
           />
         </div>
-        <Announcements studentId={student.id} />
+        <Suspense fallback={<Skeleton className="h-64" />}>
+          <Announcements studentId={student.id} />
+        </Suspense>
       </div>
     </div>
   );

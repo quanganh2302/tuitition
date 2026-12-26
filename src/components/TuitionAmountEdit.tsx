@@ -1,10 +1,13 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import FormDialog, { focusRing } from "./forms/ui/FormDialog";
+import { useActionError } from "./forms/ui/useFormAction";
+import InputField from "./InputField";
 import Image from "next/image";
 import { updateMonthlyTuitionAmount } from "@/lib/actions";
 
@@ -22,67 +25,51 @@ const TuitionAmountEdit = ({
   const t = useTranslations("Common");
   const tt = useTranslations("Tuition");
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(amount);
+  const [value, setValue] = useState(String(amount)); // giữ chuỗi: Number("-") làm mất dấu trừ
   const [state, formAction] = useFormState(updateMonthlyTuitionAmount, {
     success: false,
     error: false,
   });
   const router = useRouter();
+  const translate = useActionError();
+
+  // router/t đổi tham chiếu sau router.refresh() → effect chạy lại; mỗi kết quả chỉ xử lý 1 lần.
+  const handled = useRef(state);
 
   useEffect(() => {
+    if (handled.current === state) return;
+    handled.current = state;
     if (state.success) {
+      toast(tt("updated"));
       setOpen(false);
       router.refresh();
     } else if (state.error) {
-      toast.error((state as any).message || t("error_generic"));
+      toast.error(translate("message" in state ? state.message : undefined));
     }
-  }, [state, router, t]);
+  }, [state, router, tt, translate]);
 
   return (
     <>
       <button
-        onClick={() => {
-          setValue(amount);
+        type="button" aria-haspopup="dialog" aria-label={label ?? tt("edit_title")}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setValue(String(amount));
           setOpen(true);
         }}
-        className={
-          label
-            ? "text-left text-xs text-red-500 underline"
-            : "w-7 h-7 flex items-center justify-center rounded-full bg-lucasSky"
-        }
+        className={`${focusRing} min-h-10 ${label
+          ? "rounded text-left text-sm text-red-700 underline underline-offset-2"
+          : "flex w-10 items-center justify-center rounded-full bg-lucasSky hover:brightness-95"}`}
       >
-        {label ?? <Image src="/update.png" alt={t("edit")} width={16} height={16} />}
+        {label ?? <Image src="/update.png" alt="" width={18} height={18} />}
       </button>
       {open && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center">
-          <form
-            action={formAction}
-            className="relative bg-white p-6 rounded-md w-[90%] md:w-[360px] shadow-lg flex flex-col gap-4"
-          >
-            <input type="hidden" name="id" value={id} />
-            <label className="text-sm text-gray-500 flex flex-col gap-1">
-              {tt("amount_label")}
-              <input
-                type="number"
-                name="totalAmount"
-                value={value}
-                onChange={(e) => setValue(Number(e.target.value))}
-                min={0}
-                className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm text-black"
-              />
-            </label>
-            <button className="bg-lucasYellow text-sm font-medium py-2 rounded-md">
-              {t("save")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="absolute top-2 right-2 text-xl font-bold text-gray-600 hover:text-red-500"
-            >
-              ✕
-            </button>
-          </form>
-        </div>
+        <FormDialog compact title={tt("edit_title")} description={tt("edit_desc")}
+          onClose={() => setOpen(false)} action={formAction} submitLabel={t("save")}>
+          <input type="hidden" name="id" value={id} />
+          <InputField label={tt("amount_label")} money required name="totalAmount" min={0}
+            value={value} onChange={(event) => setValue(event.target.value)} />
+        </FormDialog>
       )}
     </>
   );

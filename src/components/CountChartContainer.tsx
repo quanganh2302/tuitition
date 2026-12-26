@@ -2,7 +2,7 @@ import CountChart from "./CountChart";
 import PeriodNav from "./PeriodNav";
 import prisma from "@/lib/prisma";
 import { getScope, orgWhere } from "@/lib/scope";
-import { toVietnamMidnightUTC } from "@/lib/utils";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
 
 // Tỉ lệ THU NHẬP theo tháng (lướt qua lại bằng PeriodNav) giữa lớp Trung tâm (nhóm sĩ số, pay đã
@@ -13,7 +13,7 @@ const CountChartContainer = async ({ month: monthOffset = 0 }: { month?: number 
   const tc = await getTranslations("Common");
   const org = orgWhere(getScope());
 
-  const now = new Date();
+  const now = vnNow();
   const target = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
   const from = toVietnamMidnightUTC(new Date(target.getFullYear(), target.getMonth(), 1));
   const to = toVietnamMidnightUTC(new Date(target.getFullYear(), target.getMonth() + 1, 1));

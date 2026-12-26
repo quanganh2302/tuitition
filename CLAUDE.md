@@ -44,7 +44,7 @@ TeacherDetail/StudentDetail/Forms/Dashboard/Auth/Platform/Suspended/Notification
 
 ## Hạ tầng ĐÃ CÓ (dùng lại, đừng dựng mới)
 
-- **Neon DB**: schema music-center đã migrate — 35 migrations, `prisma migrate status` = up-to-date.
+- **Neon DB**: schema music-center đã migrate — 36 migrations trong repo, `prisma migrate status` = up-to-date.
   Trong `.env`: `DATABASE_URL` (pooled) + `DIRECT_URL` (direct, cho migrate) + `sslmode=require`.
   ⚠️ Có dữ liệu thật (học sinh, buổi học, học phí từ 2024) — KHÔNG xoá/seed lại.
 - **Clerk**: instance `musical-mako-27`. **Đã cấu hình session token** claim `{"metadata":"{{user.public_metadata}}"}`
@@ -82,10 +82,10 @@ teachers · students · parents · classes · lessons(→buổi học/điểm da
 5. **DB chỉ qua `@/lib/prisma`** singleton.
 6. **Trang danh sách**: đọc `searchParams`(page/search) → `Prisma.<Model>WhereInput` → `$transaction([findMany,count])` với `ITEM_PER_PAGE`.
 7. **Data scoping theo sở hữu**: role=teacher chỉ thấy đồ của mình (students: `ownerTeacherId=userId`; classes/lessons: `teacherId=userId`; announcements: `student.ownerTeacherId`). role=admin: không lọc. Nút CRUD hiện cho cả teacher (cờ `canManage = admin||teacher`). create tự gán chủ sở hữu theo actor (teacher→mình, admin→chọn). _(Phase 5: thêm tầng `orgId` — admin cũng lọc theo org của mình; chỉ super-admin không lọc. Xem [docs/DESIGN-multi-tenant.md](docs/DESIGN-multi-tenant.md).)_
-8. **Ngày buổi học chuẩn hoá `toVietnamMidnightUTC`**; giờ lưu dạng UTC (đọc bằng `getUTC*`, hiển thị kèm `timeZone:"UTC"`).
+8. **"Hôm nay" ở server dùng `vnNow()`** (`lib/utils.ts`), không dùng `new Date()`: Vercel chạy giờ UTC. **Ngày buổi học chuẩn hoá `toVietnamMidnightUTC`**; giờ lưu dạng UTC (đọc bằng `getUTC*`, hiển thị kèm `timeZone:"UTC"`).
 9. **Thêm route → thêm `routeAccessMap`** (`lib/settings.ts`). Thêm resource CRUD → theo skill `.claude/skills/add-crud-resource`.
 10. **Dùng lại primitives** `Table/Pagination/TableSearch/InputField/FormModal` + màu `lucas*`. Không tự dựng lại.
-11. **Tenant scoping (multi-tenant, Phase B ✅)**: MỌI query đọc + mọi mutation ghi trên model có `orgId` (Teacher/Student/Class/Parent/ClassSession/MonthlyTuition) PHẢI đi qua `getScope()` + `orgWhere()` (`lib/scope.ts`). List/read: merge `orgWhere(scope)` vào `where`. Create: gán `orgId: scope.orgId`. Update/delete: guard `findFirst({ where: { id, ...orgWhere(scope) } })` trước. **Bypass duy nhất = super-admin** (`orgWhere` trả `{}`); người không có org → sentinel `__no_org__` (FAIL-CLOSED). Thiếu 1 chỗ = rò dữ liệu chéo trung tâm. Child rows (`Attendance`) scope qua `classSession`.
+11. **Tenant scoping (multi-tenant, Phase B ✅)**: MỌI query đọc + mọi mutation ghi trên model có `orgId` (Teacher/Student/Class/Parent/ClassSession/MonthlyTuition) PHẢI đi qua `getScope()` + `orgWhere()` (`lib/scope.ts`). List/read: merge `orgWhere(scope)` vào `where`. Create: gán `orgId: scope.orgId`. Update/delete: guard `findFirst({ where: { id, ...orgWhere(scope) } })` trước. ID liên kết gửi từ form (HS/lớp/GV) phải qua `denyIfForeignIds`, dữ liệu qua `denyIfInvalid`. **Bypass duy nhất = super-admin** (`orgWhere` trả `{}`); người không có org → sentinel `__no_org__` (FAIL-CLOSED). Thiếu 1 chỗ = rò dữ liệu chéo trung tâm. Child rows (`Attendance`) scope qua `classSession`.
 
 ## Bẫy đặt tên
 

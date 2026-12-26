@@ -202,6 +202,32 @@ export const computeSoloIncome = async (
   };
 };
 
+// Tiền GV nhận cho 1 buổi đã dạy: lớp nhóm sĩ số → pay; lớp thường → teacherPay đã chốt lúc điểm danh;
+// buổi cũ chưa chốt → tính theo đơn giá CHỦ LỚP hiện tại. null = không tính được (lớp chưa có chủ).
+export const sessionValue = (
+  s: {
+    pay: number | null;
+    teacherPay: number | null;
+    class: {
+      type: "CENTER" | "PRIVATE";
+      teacher: {
+        privateRatePerSession: number;
+        centerBasePerSession: number;
+        centerRatePerStudent: number;
+      } | null;
+    };
+  },
+  presentCount: number
+): number | null => {
+  if (s.pay !== null) return s.pay;
+  if (s.teacherPay !== null) return s.teacherPay;
+  const owner = s.class.teacher;
+  if (!owner) return null;
+  return s.class.type === "PRIVATE"
+    ? owner.privateRatePerSession
+    : owner.centerBasePerSession + presentCount * owner.centerRatePerStudent;
+};
+
 // Lương 1 GV / tháng = Σ buổi TAUGHT mà người thực dạy = GV này,
 // mỗi buổi tính theo tham số CHỦ LỚP + Class.type (D3).
 export const computeTeacherSalary = async (
@@ -213,7 +239,13 @@ export const computeTeacherSalary = async (
   const { from, to } = monthRange(year, month);
 
   const sessions = await prisma.classSession.findMany({
-    where: { status: "TAUGHT", date: { gte: from, lt: to }, ...(orgId ? { orgId } : {}) },
+    where: {
+      status: "TAUGHT",
+      date: { gte: from, lt: to },
+      ...(orgId ? { orgId } : {}),
+      // người thực dạy: taughtById nếu có, ngược lại = chủ lớp
+      OR: [{ taughtById: teacherId }, { taughtById: null, class: { teacherId } }],
+    },
     include: {
       class: {
         include: {
@@ -232,22 +264,9 @@ export const computeTeacherSalary = async (
 
   const lines: SalaryLine[] = [];
   for (const s of sessions) {
-    // người thực dạy: taughtById nếu có, ngược lại = chủ lớp
-    const effectiveTeacher = s.taughtById ?? s.class.teacherId;
-    if (effectiveTeacher !== teacherId) continue;
-
-    const owner = s.class.teacher; // tham số lương của CHỦ LỚP
-    if (!owner) continue; // lớp chưa gán chủ → không tính được
-
-    // Lớp nhóm sĩ số (D2, không điểm danh từng HS): lương = pay đã chốt lúc điểm danh sĩ số,
-    // không tính qua attendances (luôn rỗng cho lớp này).
     const presentCount = s.attendances.length;
-    const amount =
-      s.pay !== null
-        ? s.pay
-        : s.class.type === "PRIVATE"
-        ? owner.privateRatePerSession
-        : owner.centerBasePerSession + presentCount * owner.centerRatePerStudent;
+    const amount = sessionValue(s, presentCount);
+    if (amount === null) continue;
 
     lines.push({
       sessionId: s.id,

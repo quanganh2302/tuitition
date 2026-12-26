@@ -2,11 +2,12 @@
 
 import { markAttendance } from "@/lib/actions";
 import { capitalizeFirst } from "@/lib/utils";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
-import { useFormState } from "react-dom";
+import { useLocale, useTranslations } from "next-intl";
+import { Dispatch, SetStateAction, useEffect, useId, useState } from "react";
 import { toast } from "react-toastify";
-import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { checkStyle, Segments, TeacherSelect } from "../InputField";
+import FormDialog, { secondaryButton, Section } from "./ui/FormDialog";
+import useFormAction from "./ui/useFormAction";
 
 type StudentRow = { id: string; studentName: string };
 
@@ -20,11 +21,13 @@ const LessonForm = ({
   relatedData?: any;
 }) => {
   const tf = useTranslations("Forms");
-  const tc = useTranslations("Common");
-  const router = useRouter();
+  const locale = useLocale();
+  const id = useId();
   const sessionId: string = data?.id;
 
   const [loading, setLoading] = useState(true);
+  // Tải lỗi → khoá nút lưu, tránh ghi "Đã dạy" với danh sách trống.
+  const [failed, setFailed] = useState(false);
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [present, setPresent] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<string>("TAUGHT");
@@ -34,14 +37,12 @@ const LessonForm = ({
   >([]);
   const [taughtById, setTaughtById] = useState<string>("");
 
-  const [state, formAction] = useFormState(markAttendance, {
-    success: false,
-    error: false,
-  });
+  const { submit, pending, error } = useFormAction(markAttendance, tf("attendance_saved"), setOpen);
 
   // Nạp học sinh của lớp + điểm danh đã có
   useEffect(() => {
     if (!sessionId) return;
+    let active = true;
     (async () => {
       try {
         const res = await fetch(
@@ -49,6 +50,7 @@ const LessonForm = ({
         );
         if (!res.ok) throw new Error(String(res.status));
         const d = await res.json();
+        if (!active) return;
         setStudents(d.students || []);
         // Mở form điểm danh = buổi đã diễn ra → UPCOMING (tự sinh) mặc định thành "Đã dạy",
         // tránh lưu điểm danh mà quên đổi trạng thái (mất học phí + lương buổi đó).
@@ -65,143 +67,108 @@ const LessonForm = ({
         }
         setPresent(p);
       } catch (e) {
-        toast.error(tf("attendance_load_error"));
+        if (active) {
+          setFailed(true);
+          toast.error(tf("attendance_load_error"));
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
+    return () => { active = false; };
   }, [sessionId, tf]);
 
-  useEffect(() => {
-    if (state.success) {
-      toast(tf("attendance_saved"));
-      setOpen(false);
-      router.refresh();
-    } else if (state.error) {
-      toast.error((state as any).message || tc("error_generic"));
-    }
-  }, [state, router, setOpen, tf, tc]);
-
+  const canAssign = isAdmin && teachers.length > 0;
   const handleSave = () => {
-    formAction({
+    submit({
       sessionId,
       status: status as "UPCOMING" | "TAUGHT" | "CANCELED",
-      // Chỉ gửi taughtById khi ở chế độ trung tâm (có ô gán dạy thay); solo bỏ qua.
-      taughtById: isAdmin && teachers.length > 0 ? taughtById || null : undefined,
-      // Chỉ buổi đã dạy mới có điểm danh.
-      attendance:
-        status === "TAUGHT"
-          ? students.map((s) => ({
-              studentId: s.id,
-              present: !!present[s.id],
-            }))
-          : [],
+      ...(canAssign ? { taughtById: taughtById || null } : {}),
+      attendance: status === "TAUGHT"
+        ? students.map((s) => ({ studentId: s.id, present: !!present[s.id] }))
+        : [],
     });
   };
 
   const dateLabel = data?.date
-    ? capitalizeFirst(
-        new Date(data.date).toLocaleDateString("vi-VN", {
-          weekday: "long",
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          timeZone: "Asia/Ho_Chi_Minh",
-        })
-      )
-    : "";
+    ? capitalizeFirst(new Date(data.date).toLocaleDateString(locale, {
+        weekday: "long", year: "numeric", month: "long", day: "numeric",
+        timeZone: "Asia/Ho_Chi_Minh",
+      }))
+    : tf("attendance_desc");
+
+  const markAll = (checked: boolean) => {
+    setPresent(Object.fromEntries(students.map((s) => [s.id, checked])));
+  };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold">{tf("attendance_title")}</h1>
-        <p className="text-sm text-gray-500">{dateLabel}</p>
-      </div>
-
-      {loading ? (
-        <p className="text-sm text-gray-500">{tf("attendance_loading")}</p>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-4">
-            <div className="flex flex-col gap-2 w-full md:w-1/3">
-              <label className="text-xs text-gray-500">{tf("attendance_status")}</label>
-              <select
-                className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                <option value="TAUGHT">{tf("att_taught")}</option>
-                <option value="UPCOMING">{tf("att_upcoming")}</option>
-                <option value="CANCELED">{tf("att_canceled")}</option>
-              </select>
-            </div>
-
-            {isAdmin && teachers.length > 0 && (
-              <div className="flex flex-col gap-2 w-full md:w-1/3">
-                <label className="text-xs text-gray-500">
-                  {tf("substitute_teacher")}
-                </label>
-                <select
-                  className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm"
-                  value={taughtById}
-                  onChange={(e) => setTaughtById(e.target.value)}
-                >
-                  <option value="">{tf("substitute_default")}</option>
-                  {teachers.map((t) => (
-                    <option value={t.id} key={t.id}>
-                      {t.teacherName}
-                    </option>
-                  ))}
-                </select>
+      <FormDialog title={tf("attendance_title")} description={dateLabel}
+        onClose={() => setOpen(false)} submitLabel={tf("save_attendance")}
+        pending={pending} disabled={loading || failed} error={error}
+        onSubmit={(event) => { event.preventDefault(); handleSave(); }}>
+        {loading || failed ? (
+          <p role="status">{tf(failed ? "attendance_load_error" : "attendance_loading")}</p>
+        ) : (
+          <>
+            <Section title={tf("session_details")}>
+              <div className="sm:col-span-2">
+                <Segments name="status" label={tf("attendance_status")} value={status} onChange={setStatus}
+                  options={[
+                    { value: "TAUGHT", label: tf("att_taught") },
+                    { value: "UPCOMING", label: tf("att_upcoming") },
+                    { value: "CANCELED", label: tf("att_canceled") },
+                  ]} />
               </div>
+              {canAssign && (
+                <div className="sm:col-span-2">
+                  <TeacherSelect label={tf("substitute_teacher")} teachers={teachers}
+                    placeholder={tf("substitute_default")} value={taughtById}
+                    onChange={(event) => setTaughtById(event.target.value)} />
+                </div>
+              )}
+            </Section>
+            {status === "TAUGHT" && (
+              <section className="space-y-3 border-t border-slate-200 pt-5">
+                <h3 aria-live="polite" className="text-base font-semibold">
+                  {tf("present_count", {
+                    present: students.filter((s) => present[s.id]).length,
+                    total: students.length,
+                  })}
+                </h3>
+                {students.length === 0 ? (
+                  <p className="text-slate-600">{tf("no_students")}</p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className={secondaryButton} onClick={() => markAll(true)}>
+                        {tf("mark_all")}
+                      </button>
+                      <button type="button" className={secondaryButton} onClick={() => markAll(false)}>
+                        {tf("clear_all")}
+                      </button>
+                    </div>
+                    <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-300">
+                      {students.map((s) => (
+                        <label key={s.id} htmlFor={`${id}-${s.id}`}
+                          className={`flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-700 ${present[s.id] ? "bg-lucasSkyLight" : "hover:bg-slate-50"}`}>
+                          <span className="font-medium">{s.studentName}</span>
+                          <input id={`${id}-${s.id}`} type="checkbox" className={checkStyle}
+                            checked={!!present[s.id]}
+                            onChange={(event) => {
+                              const checked = event.target.checked;
+                              setPresent((prev) => ({ ...prev, [s.id]: checked }));
+                            }}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </section>
             )}
-          </div>
-
-          {status === "TAUGHT" && (
-          <div className="flex flex-col gap-2">
-            <label className="text-xs text-gray-500">
-              {tf("present_count", {
-                present: students.filter((s) => present[s.id]).length,
-                total: students.length,
-              })}
-            </label>
-            {students.length === 0 ? (
-              <p className="text-sm text-gray-400">{tf("no_students")}</p>
-            ) : (
-              <div className="flex flex-col divide-y divide-gray-100 border border-gray-100 rounded-md">
-                {students.map((s) => (
-                  <label
-                    key={s.id}
-                    className="flex items-center justify-between px-3 py-2 cursor-pointer hover:bg-slate-50"
-                  >
-                    <span className="text-sm">{s.studentName}</span>
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4"
-                      checked={!!present[s.id]}
-                      onChange={(e) =>
-                        setPresent((prev) => ({
-                          ...prev,
-                          [s.id]: e.target.checked,
-                        }))
-                      }
-                    />
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          )}
-
-          <button
-            onClick={handleSave}
-            className="bg-blue-500 text-white p-2 rounded-md"
-          >
-            {tf("save_attendance")}
-          </button>
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </FormDialog>
   );
 };
 

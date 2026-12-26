@@ -59,6 +59,16 @@ export const normalizeVN = (s: string): string =>
 export const capitalizeFirst = (s: string): string =>
   s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
+// "Bây giờ" theo giờ VN: getFullYear/getMonth/getDate/getDay... đọc ra lịch VN dù server chạy UTC (Vercel).
+// Dùng thay new Date() ở mọi chỗ server cần biết hôm nay/tháng này. Không dùng để so mốc thời gian tuyệt đối.
+export const vnNow = (): Date => {
+  const s = new Date(Date.now() + 7 * 3600 * 1000);
+  return new Date(
+    s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate(),
+    s.getUTCHours(), s.getUTCMinutes(), s.getUTCSeconds()
+  );
+};
+
 export const toVietnamMidnightUTC = (date: Date): Date => {
   const vietnamOffset = 7 * 60; // UTC+7 in minutes
   const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());

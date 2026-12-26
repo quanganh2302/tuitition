@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 const Table = ({
   columns,
   renderRow,
@@ -7,6 +9,7 @@ const Table = ({
   renderRow: (item: any) => React.ReactNode;
   data: any[];
 }) => {
+  const t = useTranslations("Common");
   return (
     <table className="w-full mt-4">
       <thead>
@@ -16,7 +19,17 @@ const Table = ({
           ))}
         </tr>
       </thead>
-      <tbody>{data.map((item) => renderRow(item))}</tbody>
+      <tbody>
+        {data.length ? (
+          data.map((item) => renderRow(item))
+        ) : (
+          <tr>
+            <td colSpan={columns.length} className="p-8 text-center text-sm text-gray-400">
+              {t("empty_list")}
+            </td>
+          </tr>
+        )}
+      </tbody>
     </table>
   );
 };

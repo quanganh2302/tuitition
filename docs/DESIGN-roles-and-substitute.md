@@ -49,7 +49,7 @@ Tách 3 khái niệm từng bị gộp:
 
 Hệ quả:
 - **Lương tính theo `taughtById`** (không theo chủ lớp), áp cho cả lớp trung tâm & gia sư. → sửa SPEC §3.7: duyệt buổi `TAUGHT` nhóm theo `taughtById`.
-- **Scoping**: "buổi của tôi" = buổi thuộc lớp tôi **HOẶC** buổi có `taughtById = tôi` (để người dạy thay điểm danh được). *(Quyền điểm danh đã có; danh sách buổi và lịch chưa hiện buổi dạy thay.)*
+- **Scoping**: "buổi của tôi" = buổi thuộc lớp tôi **HOẶC** buổi có `taughtById = tôi` (để người dạy thay điểm danh được).
 - **Học phí & điểm danh học viên**: KHÔNG đổi (HV vẫn đóng tiền lớp; vẫn điểm danh ai đi học).
 
 ## Quyết định (đã chốt 2026-08-03)

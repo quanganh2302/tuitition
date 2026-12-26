@@ -1,7 +1,7 @@
 import AttendanceChart from "./AttendanceChart";
 import PeriodNav from "./PeriodNav";
 import prisma from "@/lib/prisma";
-import { toVietnamMidnightUTC } from "@/lib/utils";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getScope, orgWhere } from "@/lib/scope";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
@@ -16,7 +16,7 @@ const DAY_LABELS: Record<string, Record<string, string>> = {
 const AttendanceChartContainer = async ({ week = 0 }: { week?: number }) => {
   const t = await getTranslations("Dashboard");
   const tc = await getTranslations("Common");
-  const now = new Date();
+  const now = vnNow();
   const dow = now.getDay(); // 0 = CN
   const diff = dow === 0 ? 6 : dow - 1;
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff + week * 7);

@@ -6,14 +6,19 @@ import {
   ParentSchema,
   StudentSchema,
   TeacherSchema,
+  classSchema,
+  parentSchema,
+  studentSchema,
+  teacherSchema,
 } from "./formValidationSchemas";
 import prisma from "./prisma";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { getScope, orgWhere, type Scope } from "./scope";
-import { toVietnamMidnightUTC, normalizeVN } from "./utils";
-import { weekdayOccurrences } from "./scheduling";
-import { findLateSessions, generateMonthlyTuition } from "./finance";
-import { Prisma } from "@prisma/client";
+import { toVietnamMidnightUTC, normalizeVN, vnNow } from "./utils";
+import { ensureDueSessions, isRegenerated } from "./sessions";
+import { isSoloAdmin } from "./solo";
+import { findLateSessions, generateMonthlyTuition, sessionValue } from "./finance";
+import type { z } from "zod";
 
 type CurrentState = { success: boolean; error: boolean; message?: string };
 
@@ -35,6 +40,58 @@ const denyIfNotAdmin = () => {
     : null;
 };
 
+const fail = (message: string) => ({ success: false, error: true, message });
+
+// Tạo mới: phải là admin/giáo viên và đã gắn trung tâm.
+const denyIfNotStaff = () => {
+  const { role, orgId } = getCurrentActor();
+  return (role === "admin" || role === "teacher") && orgId
+    ? null
+    : fail("Bạn không có quyền thực hiện thao tác này.");
+};
+
+// Kiểm dữ liệu ở server (form đã kiểm ở client nhưng action gọi thẳng được). null coi như bỏ trống.
+const denyIfInvalid = (schema: z.ZodTypeAny, data: object) => {
+  const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== null));
+  return schema.safeParse(clean).success ? null : fail("Dữ liệu không hợp lệ, vui lòng kiểm tra lại.");
+};
+
+// Mọi ID liên kết gửi lên phải thuộc trung tâm của actor; teacher chỉ được dùng HS/lớp của chính mình.
+const denyIfForeignIds = async (ids: {
+  students?: string[];
+  classes?: string[];
+  teacherId?: string | null;
+}) => {
+  const scope = getCurrentActor();
+  const mine = scope.role === "teacher" ? scope.userId! : undefined;
+  const students = Array.from(new Set(ids.students ?? []));
+  const classes = Array.from(new Set(ids.classes ?? []));
+  const [ns, nc, nt] = await Promise.all([
+    students.length
+      ? prisma.student.count({
+          where: { id: { in: students }, ...orgWhere(scope), ...(mine ? { ownerTeacherId: mine } : {}) },
+        })
+      : 0,
+    classes.length
+      ? prisma.class.count({
+          where: { id: { in: classes }, ...orgWhere(scope), ...(mine ? { teacherId: mine } : {}) },
+        })
+      : 0,
+    ids.teacherId ? prisma.teacher.count({ where: { id: ids.teacherId, ...orgWhere(scope) } }) : 0,
+  ]);
+  return ns === students.length && nc === classes.length && nt === (ids.teacherId ? 1 : 0)
+    ? null
+    : fail("Có học viên, lớp hoặc giáo viên không thuộc phạm vi của bạn.");
+};
+
+// GV phụ trách khi tạo/sửa: teacher → chính họ; admin → chọn ở form; solo bỏ trống → chính họ.
+const resolveOwner = async (picked?: string | null): Promise<string | null> => {
+  const { userId, role } = getCurrentActor();
+  if (role === "teacher") return userId;
+  if (picked) return picked;
+  return role === "admin" && (await isSoloAdmin(userId)) ? userId : null;
+};
+
 // Hạn mức số giáo viên / trung tâm (kiểu freemium). Mặc định 3; super-admin nâng qua
 // org.publicMetadata.teacherLimit. Vượt hạn → admin gửi yêu cầu (upgradeRequested) để super-admin duyệt.
 const DEFAULT_TEACHER_LIMIT = 3;
@@ -42,54 +99,6 @@ type OrgLike = { publicMetadata: unknown };
 const teacherLimitOf = (org: OrgLike): number => {
   const lim = (org.publicMetadata as { teacherLimit?: number } | null)?.teacherLimit;
   return typeof lim === "number" && lim > 0 ? lim : DEFAULT_TEACHER_LIMIT;
-};
-
-// Mô hình B: VẬT CHẤT HOÁ QUÁ KHỨ, SUY RA TƯƠNG LAI.
-// ensureDueSessions chỉ tạo các buổi ĐÃ TỚI HẠN (date <= hôm nay) cho lớp còn "active"
-// (chưa quá endDate + còn ≥1 HS đang học). Tương lai KHÔNG lưu (vẽ ảo ở lịch) → HS nghỉ sớm
-// chỉ cần isStudying=false, không phải purge/đồng bộ gì. Gọi on-demand khi mở lessons/lịch.
-// Floor = đầu tháng này (không backfill khoảng đã nghỉ ở các tháng trước). Idempotent (skipDuplicates).
-export const ensureDueSessions = async (where?: Prisma.ClassWhereInput) => {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const todayEnc = toVietnamMidnightUTC(today);
-  const monthStartEnc = toVietnamMidnightUTC(monthStart);
-
-  // Lớp còn active: chưa quá endDate + còn ≥1 HS đang học.
-  const classes = await prisma.class.findMany({
-    where: {
-      ...(where ?? {}),
-      OR: [{ endDate: null }, { endDate: { gte: todayEnc } }],
-      students: { some: { isStudying: true } },
-    },
-    select: { id: true, date: true, endDate: true, orgId: true },
-  });
-  if (classes.length === 0) return;
-
-  // Buổi đã có trong [đầu tháng, hôm nay] → chỉ tạo phần THIẾU (bình thường 0 → không ghi DB).
-  const existing = await prisma.classSession.findMany({
-    where: {
-      classId: { in: classes.map((c) => c.id) },
-      date: { gte: monthStartEnc, lte: todayEnc },
-    },
-    select: { classId: true, date: true },
-  });
-  const have = new Set(existing.map((s) => `${s.classId}|${s.date.getTime()}`));
-
-  const toCreate: { classId: string; date: Date; status: "UPCOMING"; orgId: string | null }[] = [];
-  for (const c of classes) {
-    let dates = weekdayOccurrences(c.date, monthStart, today);
-    if (c.endDate) dates = dates.filter((d) => d <= c.endDate!);
-    for (const date of dates) {
-      if (!have.has(`${c.id}|${date.getTime()}`)) {
-        toCreate.push({ classId: c.id, date, status: "UPCOMING", orgId: c.orgId });
-      }
-    }
-  }
-  if (toCreate.length) {
-    await prisma.classSession.createMany({ data: toCreate, skipDuplicates: true });
-  }
 };
 
 // "HH:mm" → số phút trong ngày (để so khoảng giờ).
@@ -118,8 +127,8 @@ export const checkTeacherConflict = async (data: {
 
   const newStart = timeToMinutes(data.startTime);
   const newEnd = timeToMinutes(data.endTime);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const now = vnNow();
+  const today = toVietnamMidnightUTC(now);
 
   const candidates = await prisma.class.findMany({
     where: {
@@ -168,6 +177,7 @@ const getErrorMessage = (error: any): string => {
         "Username không hợp lệ (độ dài không phù hợp).",
       form_param_format_invalid: "Định dạng thông tin không hợp lệ.",
       form_param_nil: "Thiếu thông tin bắt buộc.",
+      resource_not_found: "Giáo viên này chưa có tài khoản đăng nhập nên không cập nhật được.",
     };
     return map[e.code] || e.longMessage || e.message || "Dữ liệu không hợp lệ.";
   }
@@ -180,7 +190,7 @@ const getErrorMessage = (error: any): string => {
   }
   // Lỗi khoá ngoại (vd: xoá giáo viên còn lớp đang phụ trách)
   if (error?.code === "P2003") {
-    return "Không thể xoá vì còn dữ liệu liên quan (ví dụ: giáo viên còn lớp đang phụ trách). Hãy gỡ/đổi trước rồi thử lại.";
+    return "Không thể xoá vì còn dữ liệu liên quan. Hãy gỡ/đổi trước rồi thử lại.";
   }
   return "Có lỗi xảy ra, vui lòng thử lại.";
 };
@@ -199,8 +209,12 @@ export const createClass = async (
 ) => {
   const demo = denyIfDemo();
   if (demo) return demo;
-  const { userId, role, orgId } = getCurrentActor();
-  const teacherId = role === "teacher" ? userId : data.teacherId || null;
+  const deny = denyIfNotStaff() ?? denyIfInvalid(classSchema, data);
+  if (deny) return deny;
+  const { orgId } = getCurrentActor();
+  const teacherId = await resolveOwner(data.teacherId);
+  const foreign = await denyIfForeignIds({ students: data.students, teacherId });
+  if (foreign) return foreign;
   // Lớp nhóm theo sĩ số (D2): type=CENTER, không roster, lưu base + rate.
   const isGroup = !!data.isGroup;
   try {
@@ -228,13 +242,6 @@ export const createClass = async (
           : {
               connect: data.students?.map((studentsId: string) => ({ id: studentsId })),
             },
-        classSessions: data.teachingRecords?.length
-          ? {
-              connect: data.teachingRecords.map((trd: any) => ({
-                id: trd.id,
-              })),
-            }
-          : undefined,
       },
     });
 
@@ -257,6 +264,8 @@ export const updateClass = async (
   if (!data.id) {
     return { success: false, error: true, message: "Thiếu ID để cập nhật." };
   }
+  const invalid = denyIfInvalid(classSchema, data);
+  if (invalid) return invalid;
   const startTime = new Date(`2025-01-01T${data.startTime}:00Z`); // Convert time string to Date
   const endTime = new Date(`2025-01-01T${data.endTime}:00Z`); // Convert time string to Date
   const endDate = parseEndDate(data.endDate);
@@ -276,7 +285,24 @@ export const updateClass = async (
       return { success: false, error: true, message: "Bạn không có quyền sửa lớp này." };
     }
   }
-  const teacherId = role === "teacher" ? userId : data.teacherId || null;
+  const teacherId = await resolveOwner(data.teacherId);
+  // Teacher chỉ thấy HS của mình trong form → giữ nguyên HS của GV khác đang học lớp này.
+  const hiddenStudents =
+    role === "teacher"
+      ? await prisma.student.findMany({
+          where: {
+            classes: { some: { id: data.id } },
+            OR: [{ ownerTeacherId: null }, { ownerTeacherId: { not: userId! } }],
+          },
+          select: { id: true },
+        })
+      : [];
+  const hiddenIds = new Set(hiddenStudents.map((h) => h.id));
+  const foreign = await denyIfForeignIds({
+    students: data.students?.filter((id: string) => !hiddenIds.has(id)),
+    teacherId,
+  });
+  if (foreign) return foreign;
   const isGroup = !!data.isGroup;
   try {
     await prisma.class.update({
@@ -295,10 +321,9 @@ export const updateClass = async (
         color: (isGroup ? "CENTER" : data.type) === "CENTER" ? null : data.color || null,
         students: isGroup
           ? { set: [] }
-          : { set: data.students?.map((studentId: string) => ({ id: studentId })) },
-        classSessions: {
-          set: data.teachingRecords?.map((tr) => ({ id: tr.id })),
-        },
+          : data.students
+          ? { set: [...data.students.filter((id: string) => !hiddenIds.has(id)).map((id: string) => ({ id })), ...hiddenStudents] }
+          : undefined,
       },
     });
 
@@ -341,8 +366,11 @@ export const deleteClass = async (
       where: { id: id },
     });
     return { success: true, error: false };
-  } catch (err) {
+  } catch (err: any) {
     console.log(err);
+    if (err?.code === "P2003") {
+      return fail("Không thể xoá: lớp đã có buổi học được ghi nhận. Hãy sửa lớp và đặt ngày kết thúc để ngừng lớp.");
+    }
     return { success: false, error: true, message: getErrorMessage(err) };
   }
 };
@@ -357,6 +385,8 @@ export const createTeacher = async (
   if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
+  const invalid = denyIfInvalid(teacherSchema, data);
+  if (invalid) return invalid;
   const { orgId } = getCurrentActor();
   if (!orgId) {
     return { success: false, error: true, message: "Tài khoản chưa gắn trung tâm." };
@@ -446,6 +476,8 @@ export const updateTeacher = async (
   if (!data.id) {
     return { success: false, error: true, message: "Thiếu ID để cập nhật." };
   }
+  const invalid = denyIfInvalid(teacherSchema, data);
+  if (invalid) return invalid;
   const scope = getCurrentActor();
   const owned = await prisma.teacher.findFirst({
     where: { id: data.id, ...orgWhere(scope) },
@@ -496,17 +528,24 @@ export const deleteTeacher = async (
   const scope = getCurrentActor();
   const owned = await prisma.teacher.findFirst({
     where: { id, ...orgWhere(scope) },
-    select: { id: true },
+    select: { _count: { select: { classes: true, ownedStudents: true, taughtSessions: true } } },
   });
   if (!owned) {
     return { success: false, error: true, message: "Giáo viên không thuộc trung tâm của bạn." };
+  }
+  if (id === scope.userId) return fail("Không thể tự xoá tài khoản của chính bạn.");
+  // FK là ON DELETE SET NULL: DB không tự chặn → kiểm trước, nếu không sẽ mất chủ lớp + lịch sử lương.
+  const { classes, ownedStudents, taughtSessions } = owned._count;
+  if (classes || ownedStudents || taughtSessions) {
+    return fail(
+      `Không thể xoá: giáo viên còn ${classes} lớp, ${ownedStudents} học viên phụ trách, ${taughtSessions} buổi đã ghi nhận.`
+    );
   }
   try {
     await clerkClient.users.deleteUser(id);
     await prisma.teacher.delete({ where: { id: id } });
     return { success: true, error: false };
   } catch (error) {
-    // Lưu ý: xoá sẽ lỗi nếu GV còn lớp đang phụ trách (FK). Cần gỡ/đổi GV của lớp trước.
     console.log(error);
     return { success: false, error: true, message: getErrorMessage(error) };
   }
@@ -518,12 +557,14 @@ export const createStudent = async (
 ) => {
   const demo = denyIfDemo();
   if (demo) return demo;
-  console.log("Creating student with data:", data);
+  const deny = denyIfNotStaff() ?? denyIfInvalid(studentSchema, data);
+  if (deny) return deny;
 
   // Chủ sở hữu HS: teacher tạo → chính họ; admin tạo → chọn từ form
-  const { userId, role, orgId } = getCurrentActor();
-  const ownerTeacherId =
-    role === "teacher" ? userId : data.ownerTeacherId || null;
+  const { orgId } = getCurrentActor();
+  const ownerTeacherId = await resolveOwner(data.ownerTeacherId);
+  const foreign = await denyIfForeignIds({ classes: data.classes, teacherId: ownerTeacherId });
+  if (foreign) return foreign;
 
   try {
     await prisma.student.create({
@@ -540,26 +581,11 @@ export const createStudent = async (
         lessonType: data.lessonType,
         sex: data.sex,
         tuition: data.tuition,
-        parentId: data.parentId || null,
         classes: {
           connect: data.classes?.map((classId: string) => ({
             id: classId,
           })),
         },
-
-        assignments: data.assignments?.length
-          ? {
-              connect: data.assignments.map((a: any) => ({
-                id: a.id,
-              })),
-            }
-          : undefined,
-
-        monthlyTuition: data.monthlyTuition?.length
-          ? {
-              create: data.monthlyTuition,
-            }
-          : undefined,
       },
     });
     return { success: true, error: false };
@@ -578,6 +604,8 @@ export const updateStudent = async (
   if (!data.id) {
     return { success: false, error: true, message: "Thiếu ID để cập nhật." };
   }
+  const invalid = denyIfInvalid(studentSchema, data);
+  if (invalid) return invalid;
   const scope = getCurrentActor();
   const { userId, role } = scope;
   // Scoping: HS phải thuộc trung tâm của actor; teacher còn phải là người phụ trách.
@@ -596,11 +624,9 @@ export const updateStudent = async (
   }
   // Trường form KHÔNG gửi (undefined) → Prisma bỏ qua, giữ giá trị cũ. Chuỗi rỗng = chủ động bỏ chọn.
   const ownerTeacherId =
-    role === "teacher"
-      ? userId
-      : data.ownerTeacherId === undefined
+    role !== "teacher" && data.ownerTeacherId === undefined
       ? undefined
-      : data.ownerTeacherId || null;
+      : await resolveOwner(data.ownerTeacherId);
   try {
     // Teacher chỉ thấy lớp của mình trong form → giữ nguyên các lớp HS đang học với GV khác.
     const hiddenClasses =
@@ -613,6 +639,12 @@ export const updateStudent = async (
             select: { id: true },
           })
         : [];
+    const hiddenIds = new Set(hiddenClasses.map((c) => c.id));
+    const foreign = await denyIfForeignIds({
+      classes: data.classes?.filter((id: string) => !hiddenIds.has(id)),
+      teacherId: ownerTeacherId,
+    });
+    if (foreign) return foreign;
     await prisma.student.update({
       where: { id: data.id },
       data: {
@@ -626,25 +658,17 @@ export const updateStudent = async (
         lessonType: data.lessonType,
         sex: data.sex,
         tuition: data.tuition,
-        parentId: data.parentId || undefined, // form HS không có ô phụ huynh; gỡ liên kết ở form phụ huynh
+        // Liên kết phụ huynh chỉ sửa ở form phụ huynh → không đụng parentId ở đây.
         classes: data.classes
           ? {
               set: [
-                ...data.classes.map((classId: string) => ({ id: classId })),
+                ...data.classes
+                  .filter((classId: string) => !hiddenIds.has(classId))
+                  .map((classId: string) => ({ id: classId })),
                 ...hiddenClasses,
               ],
             }
           : undefined,
-        assignments: {
-          set: data.assignments?.map((assignmentId: any) => ({
-            id: assignmentId,
-          })),
-        },
-        monthlyTuition: {
-          set: data.monthlyTuition?.map((monthlyTuitionId: any) => ({
-            id: monthlyTuitionId,
-          })),
-        },
       },
     });
     return { success: true, error: false };
@@ -697,7 +721,12 @@ export const createParent = async (
   if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
+  const invalid = denyIfInvalid(parentSchema, data);
+  if (invalid) return invalid;
   const { orgId } = getCurrentActor();
+  if (!orgId) return fail("Tài khoản chưa gắn trung tâm.");
+  const foreign = await denyIfForeignIds({ students: data.students });
+  if (foreign) return foreign;
   try {
     await prisma.parent.create({
       data: {
@@ -734,6 +763,8 @@ export const updateParent = async (
   if (!owned) {
     return { success: false, error: true, message: "Phụ huynh không thuộc trung tâm của bạn." };
   }
+  const invalid = denyIfInvalid(parentSchema, data) ?? (await denyIfForeignIds({ students: data.students }));
+  if (invalid) return invalid;
   try {
     await prisma.parent.update({
       where: { id: data.id },
@@ -806,6 +837,9 @@ export const deleteClassSession = async (
       return { success: false, error: true, message: "Bạn không có quyền xoá buổi này." };
     }
   }
+  if (await isRegenerated(id)) {
+    return fail("Buổi này nằm trong lịch tháng hiện tại nên xoá sẽ tự tạo lại. Hãy mở điểm danh và chọn Nghỉ dạy.");
+  }
   try {
     await prisma.classSession.delete({
       where: { id: id },
@@ -834,7 +868,18 @@ export const markAttendance = async (
     const { userId, role } = scope;
     const session = await prisma.classSession.findUnique({
       where: { id: data.sessionId },
-      include: { class: { select: { teacherId: true } } },
+      include: {
+        class: {
+          select: {
+            type: true,
+            teacherId: true,
+            teacher: {
+              select: { privateRatePerSession: true, centerBasePerSession: true, centerRatePerStudent: true },
+            },
+            students: { select: { id: true } },
+          },
+        },
+      },
     });
     if (!session) {
       return { success: false, error: true, message: "Không tìm thấy buổi học." };
@@ -844,10 +889,7 @@ export const markAttendance = async (
       return { success: false, error: true, message: "Buổi không thuộc trung tâm của bạn." };
     }
     // Chặn điểm danh buổi CHƯA diễn ra (tương lai).
-    const nowD = new Date();
-    const todayEnc = toVietnamMidnightUTC(
-      new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
-    );
+    const todayEnc = toVietnamMidnightUTC(vnNow());
     if (session.date > todayEnc) {
       return {
         success: false,
@@ -868,17 +910,29 @@ export const markAttendance = async (
       };
     }
 
-    await prisma.classSession.update({
-      where: { id: data.sessionId },
-      data: {
-        status: data.status,
-        // Chỉ admin (trung tâm) được gán giáo viên dạy thay
-        ...(role === "admin" ? { taughtById: data.taughtById || null } : {}),
-      },
+    if (!["UPCOMING", "TAUGHT", "CANCELED"].includes(data.status)) return fail("Trạng thái không hợp lệ.");
+    // Người dạy: admin gán (dạy thay) → giữ người đã ghi → chủ lớp.
+    const picked = role === "admin" && data.taughtById !== undefined ? data.taughtById : session.taughtById;
+    const taughtById = picked || session.class.teacherId;
+    if (taughtById !== session.taughtById && taughtById !== session.class.teacherId) {
+      const foreign = await denyIfForeignIds({ teacherId: taughtById });
+      if (foreign) return foreign;
+    }
+    // Chỉ HS của lớp (hoặc HS đã có điểm danh buổi này) mới được ghi.
+    const already = await prisma.attendance.findMany({
+      where: { classSessionId: data.sessionId },
+      select: { studentId: true },
     });
+    const allowed = new Set([
+      ...session.class.students.map((x) => x.id),
+      ...already.map((x) => x.studentId),
+    ]);
+    const attendance = data.status === "TAUGHT" ? data.attendance.filter((a) => allowed.has(a.studentId)) : [];
 
-    for (const a of data.attendance) {
-      await prisma.attendance.upsert({
+    // Ghi trong 1 transaction: trạng thái, người dạy, điểm danh và tiền buổi luôn khớp nhau.
+    await prisma.$transaction(async (tx) => {
+      for (const a of attendance) {
+      await tx.attendance.upsert({
         where: {
           classSessionId_studentId: {
             classSessionId: data.sessionId,
@@ -892,7 +946,23 @@ export const markAttendance = async (
         },
         update: { status: a.present ? "PRESENT" : "ABSENT" },
       });
-    }
+      }
+      const presentCount = await tx.attendance.count({
+        where: { classSessionId: data.sessionId, status: "PRESENT" },
+      });
+      await tx.classSession.update({
+        where: { id: data.sessionId },
+        data: {
+          status: data.status,
+          taughtById,
+          // CHỐT tiền buổi theo đơn giá lúc điểm danh → đổi đơn giá/chủ lớp sau này không đổi lương cũ.
+          teacherPay:
+            data.status === "TAUGHT"
+              ? sessionValue({ pay: null, teacherPay: null, class: session.class }, presentCount)
+              : null,
+        },
+      });
+    });
 
     return { success: true, error: false };
   } catch (error) {
@@ -968,6 +1038,7 @@ export const setTuitionPaid = async (
   const paid = data.get("paid") === "true";
   const scope = getCurrentActor();
   const { userId, role } = scope;
+  if (!scope.isSuperAdmin && role !== "admin" && role !== "teacher") return fail("Không có quyền.");
   try {
     if (!scope.isSuperAdmin) {
       const t = await prisma.monthlyTuition.findFirst({
@@ -1001,7 +1072,8 @@ export const updateMonthlyTuitionAmount = async (
   const demo = denyIfDemo();
   if (demo) return demo;
   const id = data.get("id") as string;
-  const totalAmount = Number(data.get("totalAmount"));
+  const raw = String(data.get("totalAmount") ?? "").trim();
+  const totalAmount = raw === "" ? NaN : Number(raw); // bỏ trống ≠ 0
   const scope = getCurrentActor();
   const { userId, role } = scope;
   if (role !== "admin" && role !== "teacher") {
@@ -1062,6 +1134,7 @@ export const recordGroupSession = async (
     const [y, m, d] = data.date.split("-").map(Number);
     if (!y || !m || !d) return { success: false, error: true, message: "Ngày không hợp lệ." };
     const dateEnc = toVietnamMidnightUTC(new Date(y, m - 1, d));
+    if ((data.pay ?? 0) < 0 || data.headcount < 0) return fail("Số tiền không hợp lệ.");
     const hc = Math.max(0, Math.floor(data.headcount || 0));
     const computed =
       (klass.groupBasePerSession ?? 0) + Math.max(0, hc - 1) * (klass.groupRatePerStudent ?? 0);

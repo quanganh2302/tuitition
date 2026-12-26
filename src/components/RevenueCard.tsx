@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
 import Image from "next/image";
-import { toVietnamMidnightUTC } from "@/lib/utils";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getScope, orgWhere } from "@/lib/scope";
 import { getTranslations } from "next-intl/server";
 
@@ -11,7 +11,7 @@ const fmt = (v: number) =>
 // Doanh thu = Σ (HS có mặt × đơn giá HS).
 const RevenueCard = async () => {
   const t = await getTranslations("Dashboard");
-  const now = new Date();
+  const now = vnNow();
   const year = now.getFullYear();
   const month = now.getMonth(); // 0-based
   const yearFrom = toVietnamMidnightUTC(new Date(year, 0, 1));

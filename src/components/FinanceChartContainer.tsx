@@ -1,7 +1,9 @@
 import prisma from "@/lib/prisma";
 import FinanceChart from "./FinanceChart";
 import PeriodNav from "./PeriodNav";
-import { toVietnamMidnightUTC } from "@/lib/utils";
+import { sessionValue } from "@/lib/finance";
+import { isSoloAdmin } from "@/lib/solo";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getScope, orgWhere } from "@/lib/scope";
 import { getTranslations } from "next-intl/server";
 
@@ -10,7 +12,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 // Doanh thu/Lương theo năm (lướt qua lại bằng PeriodNav).
 const FinanceChartContainer = async ({ year: yearOffset = 0 }: { year?: number }) => {
   const tc = await getTranslations("Common");
-  const year = new Date().getFullYear() + yearOffset;
+  const year = vnNow().getFullYear() + yearOffset;
   const from = toVietnamMidnightUTC(new Date(year, 0, 1));
   const to = toVietnamMidnightUTC(new Date(year + 1, 0, 1));
   const vnMonth = (d: Date) =>
@@ -18,12 +20,12 @@ const FinanceChartContainer = async ({ year: yearOffset = 0 }: { year?: number }
       new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(d)
     );
 
-  const org = orgWhere(getScope()); // scope theo trung tâm của actor
+  const scope = getScope();
+  const org = orgWhere(scope); // scope theo trung tâm của actor
 
-  // Solo (org chỉ 1 GV): không có biên lợi nhuận trung tâm/GV riêng — mọi tiền HS đóng đều là
+  // Solo (lib/solo, giống trang Lương): không có biên lợi nhuận trung tâm/GV riêng — mọi tiền HS đóng đều là
   // thu nhập của chính GV đó. Lớp nhóm sĩ số (D2) solo → pay tính cả doanh thu lẫn lương.
-  const teacherCount = await prisma.teacher.count({ where: org });
-  const isSoloOrg = teacherCount <= 1;
+  const isSoloOrg = await isSoloAdmin(scope.userId);
 
   const revenue = Array(13).fill(0); // index 1..12
   const salary = Array(13).fill(0);
@@ -90,13 +92,7 @@ const FinanceChartContainer = async ({ year: yearOffset = 0 }: { year?: number }
       if (isSoloOrg) revenue[m] += s.pay;
       continue;
     }
-    const owner = s.class.teacher;
-    if (!owner) continue;
-    const val =
-      s.class.type === "PRIVATE"
-        ? owner.privateRatePerSession
-        : owner.centerBasePerSession + s.attendances.length * owner.centerRatePerStudent;
-    salary[vnMonth(new Date(s.date))] += val;
+    salary[vnMonth(new Date(s.date))] += sessionValue(s, s.attendances.length) ?? 0;
   }
 
   const data = MONTHS.map((name, i) => ({

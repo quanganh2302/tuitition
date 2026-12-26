@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
 
 const StudentAttendanceCard = async ({ id }: { id: string }) => {
@@ -7,7 +8,7 @@ const StudentAttendanceCard = async ({ id }: { id: string }) => {
     where: {
       studentId: id,
       createdAt: {
-        gte: new Date(new Date().getFullYear(), 0, 1),
+        gte: toVietnamMidnightUTC(new Date(vnNow().getFullYear(), 0, 1)),
       },
     },
   });

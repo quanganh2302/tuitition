@@ -123,6 +123,6 @@ Chi tiết + các pha A–G: **[DESIGN-multi-tenant.md](DESIGN-multi-tenant.md)*
   - Engine `src/lib/finance.ts`: `generateMonthlyTuition` (giữ paidStatus, scope theo GV) + `computeTeacherSalary` (D3 dạy thay). Surfacing: nút **Chốt học phí** + toggle Đã/Chưa đóng (trang Học phí), trang **Lương** (`/list/salary`), ô gán **dạy thay** (chỉ trung tâm ≥2 GV). Smoke-test 9/9 + 5/5.
 - Phase 4 (đang làm):
   - ✅ Dọn rác: xoá 3 file chết + 7 hàm/block chết trong actions.ts + import thừa. Parent **ẩn khỏi UI** (giữ model). Tài khoản GV cấp qua form (Clerk). Search **không dấu** (cột `searchName` + `normalizeVN`). Filter/Sort mọi list page. Menu dọn sạch (bỏ trang trường học).
-  - ✅ Rà scoping/phân quyền: middleware cover sub-route (`/list/*(.*)`); `students/[id]` kiểm sở hữu; mutation sửa/xoá đều kiểm quyền, riêng `createClass`/`createStudent` **chưa** kiểm vai trò (teacher chỉ sửa/xoá lớp+HS của mình; CRUD giáo viên/phụ huynh = admin-only).
+  - ✅ Rà scoping/phân quyền: middleware cover sub-route (`/list/*(.*)`); `students/[id]` kiểm sở hữu; **mọi mutation** kiểm quyền (teacher chỉ sửa/xoá lớp+HS của mình; CRUD giáo viên/phụ huynh = admin-only).
   - ⏳ CÒN LẠI: kiểm thử E2E qua UI, Việt hoá nhãn, (tuỳ chọn) widget thời tiết + dashboard teacher/student.
 - Verify: `tsc` 0 lỗi + `next build` pass (16/16 trang). Data demo trên Neon (2 GV có login, 5 HS, học phí T6 đã đóng / T7 vài HS chưa).

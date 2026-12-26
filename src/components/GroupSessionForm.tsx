@@ -1,5 +1,8 @@
 "use client";
 
+import FormDialog, { focusRing, Section } from "./forms/ui/FormDialog";
+import { useActionError } from "./forms/ui/useFormAction";
+import InputField from "./InputField";
 import { recordGroupSession } from "@/lib/actions";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -21,96 +24,67 @@ const GroupSessionForm = ({
   const t = useTranslations("GroupSession");
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [headcount, setHeadcount] = useState(1);
-  const [pay, setPay] = useState(base);
+  const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }));
+  const [headcount, setHeadcount] = useState("1");
+  const [pay, setPay] = useState(String(base));
   const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const computed = base + Math.max(0, headcount - 1) * rate;
+  const computed = base + Math.max(0, Number(headcount) - 1) * rate;
   useEffect(() => {
-    if (!edited) setPay(computed);
+    if (!edited) setPay(String(computed));
   }, [computed, edited]);
 
+  const translate = useActionError();
   const submit = async () => {
     setBusy(true);
-    const res = await recordGroupSession(
-      { success: false, error: false },
-      { classId, date, headcount: Number(headcount), pay: edited ? Number(pay) : undefined }
-    );
-    setBusy(false);
-    if (res.success) {
-      toast(t("saved"));
-      setOpen(false);
-      setEdited(false);
-      router.refresh();
-    } else {
-      toast.error((res as any).message || t("failed"));
+    try {
+      const res = await recordGroupSession(
+        { success: false, error: false },
+        { classId, date, headcount: Number(headcount), pay: edited ? Number(pay) : undefined }
+      );
+      if (res.success) {
+        toast(t("saved"));
+        setOpen(false);
+        setEdited(false);
+        router.refresh();
+      } else {
+        toast.error(translate("message" in res ? res.message : undefined));
+      }
+    } catch {
+      toast.error(t("failed"));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
-        className="text-xs px-2 py-1 rounded-md bg-lucasSky whitespace-nowrap"
+        type="button" aria-haspopup="dialog" aria-label={t("title", { name: className })}
+        onClick={(event) => { event.currentTarget.focus(); setOpen(true); }}
+        className={`${focusRing} min-h-10 whitespace-nowrap rounded-xl bg-lucasSky px-3 text-sm font-medium text-slate-900 hover:brightness-95`}
       >
         {t("record")}
       </button>
       {open && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md p-6 w-[92%] md:w-[420px] flex flex-col gap-4">
-            <h1 className="text-lg font-semibold">{t("title", { name: className })}</h1>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-xs text-gray-500">{t("date")}</span>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="p-2 rounded-md ring-1 ring-gray-300"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-xs text-gray-500">{t("headcount")}</span>
-              <input
-                type="number"
-                min={0}
-                value={headcount}
-                onChange={(e) => setHeadcount(Math.max(0, Number(e.target.value)))}
-                className="p-2 rounded-md ring-1 ring-gray-300"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-xs text-gray-500">{t("pay")}</span>
-              <input
-                type="number"
-                min={0}
-                value={pay}
-                onChange={(e) => {
+        <FormDialog title={t("title", { name: className })} description={t("description")}
+          onClose={() => setOpen(false)} pending={busy} submitLabel={t("save")}
+          onSubmit={(event) => { event.preventDefault(); submit(); }}>
+          <Section title={t("details")}>
+            <InputField type="date" label={t("date")} required value={date}
+              onChange={(event) => setDate(event.target.value)} />
+            <InputField type="number" label={t("headcount")} required min={0} inputMode="numeric"
+              value={headcount} onChange={(event) => setHeadcount(event.target.value)} />
+            <div className="sm:col-span-2">
+              <InputField money required label={t("pay")} helper={t("auto_hint")} min={0} value={pay}
+                onChange={(event) => {
                   setEdited(true);
-                  setPay(Math.max(0, Number(e.target.value)));
-                }}
-                className="p-2 rounded-md ring-1 ring-gray-300"
-              />
-              <span className="text-[11px] text-gray-400">{t("auto_hint")}</span>
-            </label>
-            <div className="flex gap-2 justify-end">
-              <button
-                onClick={() => setOpen(false)}
-                className="px-3 py-1.5 rounded-md bg-slate-200 text-sm"
-              >
-                {t("cancel")}
-              </button>
-              <button
-                onClick={submit}
-                disabled={busy}
-                className="px-3 py-1.5 rounded-md bg-blue-500 text-white text-sm disabled:opacity-60"
-              >
-                {t("save")}
-              </button>
+                  setPay(event.target.value);
+                }} />
             </div>
-          </div>
-        </div>
+          </Section>
+        </FormDialog>
       )}
     </>
   );

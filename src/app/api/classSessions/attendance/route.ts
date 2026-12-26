@@ -61,7 +61,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     status: session.status,
-    taughtById: session.taughtById,
+    // Chủ lớp tự dạy → để trống (form hiện "mặc định"); chỉ trả về khi người khác dạy.
+    taughtById: session.taughtById === session.class.teacherId ? null : session.taughtById,
     students: session.class.students,
     attendance,
     isAdmin,

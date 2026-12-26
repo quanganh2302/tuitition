@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormState } from "react-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,7 +24,12 @@ const CloseTuitionButton = () => {
   const month = picked ? Number(picked[2]) : now.getMonth() + 1;
   const diff = year * 12 + month - (now.getFullYear() * 12 + now.getMonth() + 1); // 0 = tháng này, >0 = tương lai
 
+  // router/t đổi tham chiếu sau router.refresh() → effect chạy lại; mỗi kết quả chỉ xử lý 1 lần.
+  const handled = useRef(state);
+
   useEffect(() => {
+    if (handled.current === state) return;
+    handled.current = state;
     if (state.success) {
       toast.success((state as any).message || t("close_tuition_done"));
       router.refresh();

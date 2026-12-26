@@ -4,12 +4,14 @@ import FormContainer from "@/components/FormContainer";
 import StudentAttendanceGauge from "@/components/StudentAttendanceGauge";
 import prisma from "@/lib/prisma";
 import { getScope } from "@/lib/scope";
-import { dailyBgImage, toVietnamMidnightUTC } from "@/lib/utils";
+import { dailyBgImage, toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
 import { Teacher } from "@prisma/client";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import Skeleton from "@/components/Skeleton";
 
 const SingleTeacherPage = async ({
   params: { id },
@@ -46,7 +48,7 @@ const SingleTeacherPage = async ({
   }
 
   // Tỉ lệ buổi NGHỈ tháng này = buổi CANCELED / tổng buổi đã tới hạn (date ≤ hôm nay), của GV này.
-  const now = new Date();
+  const now = vnNow();
   const monthFrom = toVietnamMidnightUTC(new Date(now.getFullYear(), now.getMonth(), 1));
   const todayEnc = toVietnamMidnightUTC(
     new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -203,7 +205,9 @@ const SingleTeacherPage = async ({
         <div className="mt-4 bg-white rounded-md p-4 flex flex-col overflow-hidden h-[600px] xl:h-auto xl:flex-1 xl:min-h-0">
           <h1>{t("schedule")}</h1>
           <div className="flex-1 min-h-0 mt-2">
-            <BigCalendarContainer type="teacherId" id={teacher.id} />
+            <Suspense fallback={<Skeleton className="w-full h-full" />}>
+              <BigCalendarContainer type="teacherId" id={teacher.id} />
+            </Suspense>
           </div>
         </div>
       </div>
@@ -233,7 +237,9 @@ const SingleTeacherPage = async ({
           </div>
         </div>
         <StudentAttendanceGauge students={attendanceStudents} />
-        <Announcements ownerTeacherId={teacher.id} />
+        <Suspense fallback={<Skeleton className="h-64" />}>
+          <Announcements ownerTeacherId={teacher.id} />
+        </Suspense>
       </div>
     </div>
   );

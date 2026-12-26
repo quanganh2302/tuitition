@@ -1,6 +1,9 @@
 "use client";
 
-import { PieChart, Pie } from "recharts";
+import dynamic from "next/dynamic";
+
+// Recharts sinh id khác nhau giữa server và client → lỗi hydration; chỉ vẽ ở client.
+const AttendanceGaugeChart = dynamic(() => import("./AttendanceGaugeChart"), { ssr: false });
 
 // Kích thước cố định bằng px (không dùng ResponsiveContainer — % trong card siêu rộng dễ ra kích
 // thước sai/không ổn định). cy = outerRadius nên cung chạm sát mép trên, không dư khoảng trắng.
@@ -30,22 +33,7 @@ const AttendanceGauge = ({
   return (
     <div className="flex flex-col items-center mt-3">
       <div className="relative" style={{ width: W, height: H }}>
-        <PieChart width={W} height={H}>
-          <Pie
-            dataKey="count"
-            startAngle={180}
-            endAngle={0}
-            cx={W / 2}
-            cy={CY}
-            innerRadius={INNER_R}
-            outerRadius={OUTER_R}
-            stroke="none"
-            data={[
-              { name: "present", count: present, fill: "#C3EBFA" },
-              { name: "absent", count: absent, fill: "#FAE27C" },
-            ]}
-          />
-        </PieChart>
+        <AttendanceGaugeChart width={W} height={H} cy={CY} innerRadius={INNER_R} outerRadius={OUTER_R} present={present} absent={absent} />
         <div
           className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center"
           style={{ top: CY }}

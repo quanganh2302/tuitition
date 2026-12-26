@@ -39,7 +39,7 @@ const TeacherListPage = async ({
     { header: t("col_classes"), accessor: "classes", className: "hidden md:table-cell" },
     { header: tc("phone"), accessor: "phone", className: "hidden lg:table-cell" },
     ...(role === "admin"
-      ? [{ header: tc("actions"), accessor: "actions", className: "hidden lg:table-cell" }]
+      ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
   ];
 

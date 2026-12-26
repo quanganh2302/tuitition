@@ -22,8 +22,7 @@ const menuItems = [
   {
     titleKey: "section_other",
     items: [
-      { icon: "/profile.png", key: "profile", href: "/profile", visible: ["admin", "teacher", "parent"] },
-      { icon: "/setting.png", key: "settings", href: "/settings", visible: ["admin", "teacher", "parent"] },
+      // Hồ sơ/Cài đặt: chưa có trang → chưa đưa vào menu.
       { icon: "/logout.png", key: "logout", href: "/logout", visible: ["admin", "teacher", "parent"] },
     ],
   },

@@ -92,8 +92,6 @@ Gom vào **một helper** (vd `getScope()` trong `lib/`), trả `{ role, userId,
 giữ nguyên, chỉ chạy *bên trong* một org.
 
 ### GOLDEN RULE mới (bổ sung CLAUDE.md)
-> *(Hiện `createClass`/`createStudent` có gán `orgId` nhưng chưa kiểm tra vai trò và ID gửi lên.)*
->
 > **Mọi query & mutation phải đi qua `getScope()`** để tự thêm `orgId`. Thiếu một chỗ = admin
 > trung tâm A đọc/sửa được dữ liệu trung tâm B. Một chỗ bypass duy nhất: `superadmin`.
 

@@ -47,8 +47,8 @@ export const classSchema = z.object({
   teachingRecords: z.array(z.any()).optional(),
   // Lớp nhóm theo sĩ số (D2): nếu isGroup → không roster, lưu base + rate/HS.
   isGroup: z.coerce.boolean().optional(),
-  groupBasePerSession: z.coerce.number().optional(),
-  groupRatePerStudent: z.coerce.number().optional(),
+  groupBasePerSession: z.coerce.number().int().min(0).optional(),
+  groupRatePerStudent: z.coerce.number().int().min(0).optional(),
   // Màu lịch — chỉ áp dụng cho lớp PRIVATE (1 trong 5 màu cố định, xem lib/classColors.ts).
   color: z.string().optional(),
 });
@@ -63,7 +63,11 @@ export const studentSchema = z.object({
   address: z.string().min(1, { message: "Address is required!" }),
   sex: UserSexEnum,
   isStudying: z.boolean().default(false),
-  tuition: z.coerce.number({ message: "Tuition is required!" }),
+  // Bỏ trống phải báo lỗi: z.coerce biến "" thành 0 nên đổi "" → undefined trước.
+  tuition: z.preprocess(
+    (v) => (v === "" || v === null ? undefined : v),
+    z.coerce.number({ message: "Tuition is required!" }).int().min(0)
+  ),
   lessonType: LessonTypeEnum,
   parentId: z.string().optional(), // ideally define a parent schema
   ownerTeacherId: z.string().optional(), // GV phụ trách chính (admin chọn; teacher tự gán)
@@ -96,9 +100,9 @@ export const teacherSchema = z.object({
   sex: UserSexEnum,
   subject: z.string().optional(), // bộ môn / nhạc cụ
   // Tham số lương (VND)
-  privateRatePerSession: z.coerce.number().default(0),
-  centerBasePerSession: z.coerce.number().default(0),
-  centerRatePerStudent: z.coerce.number().default(0),
+  privateRatePerSession: z.coerce.number().int().min(0).default(0),
+  centerBasePerSession: z.coerce.number().int().min(0).default(0),
+  centerRatePerStudent: z.coerce.number().int().min(0).default(0),
 });
 export type TeacherSchema = z.infer<typeof teacherSchema>;
 

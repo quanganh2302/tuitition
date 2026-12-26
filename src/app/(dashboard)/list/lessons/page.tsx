@@ -6,8 +6,8 @@ import SortButton from "@/components/SortButton";
 import MonthFilter from "@/components/MonthFilter";
 import prisma from "@/lib/prisma";
 import { ITEM_PER_PAGE } from "@/lib/settings";
-import { ensureDueSessions } from "@/lib/actions";
-import { toVietnamMidnightUTC, normalizeVN } from "@/lib/utils";
+import { ensureDueSessions } from "@/lib/sessions";
+import { toVietnamMidnightUTC, normalizeVN, vnNow } from "@/lib/utils";
 import { getScope, orgWhere } from "@/lib/scope";
 import { getTranslations } from "next-intl/server";
 import { Class, ClassSession, Prisma } from "@prisma/client";
@@ -30,10 +30,9 @@ const LessonListPage = async ({
   const columns = [
     { header: t("col_class"), accessor: "className" },
     { header: t("col_date"), accessor: "day" },
-    { header: t("col_tuition"), accessor: "tuition" },
     { header: t("col_status"), accessor: "status" },
     ...(canManage
-      ? [{ header: tc("actions"), accessor: "actions", className: "hidden lg:table-cell" }]
+      ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
   ];
   const renderRow = (item: LessonList) => (
@@ -47,16 +46,14 @@ const LessonListPage = async ({
           {item.class?.className ?? "Unknown Class"}
         </h3>
       </td>
-      <td className="hidden md:table-cell">
+      <td>
         {item.date
           ? item.date.toLocaleDateString("vi-VN", {
               timeZone: "Asia/Ho_Chi_Minh",
             })
           : ""}
       </td>
-      <td className="hidden md:table-cell">{item.tuition}</td>
-
-      <td className="hidden md:table-cell">
+      <td>
         {item?.status === "TAUGHT"
           ? t("status_taught")
           : item?.status === "UPCOMING"
@@ -68,11 +65,9 @@ const LessonListPage = async ({
           {canManage && (
             <>
               <FormContainer table="lesson" type="update" data={item} />
-              <FormContainer
-                table="lesson"
-                type="delete"
-                id={item.id.toString()}
-              />
+              {(role === "admin" || item.class?.teacherId === userId) && (
+                <FormContainer table="lesson" type="delete" id={item.id.toString()} />
+              )}
             </>
           )}
         </div>
@@ -94,20 +89,17 @@ const LessonListPage = async ({
   };
 
   // Search theo TÊN LỚP (+ giữ scope GV/tenant)
-  const classFilter: Prisma.ClassWhereInput = { ...classScope };
   if (queryParams.search) {
-    classFilter.searchName = { contains: normalizeVN(queryParams.search) };
+    query.class = { searchName: { contains: normalizeVN(queryParams.search) } };
   }
-  if (Object.keys(classFilter).length) {
-    query.class = classFilter;
+  // Teacher: buổi của lớp mình HOẶC buổi mình dạy thay.
+  if (role === "teacher") {
+    query.OR = [{ class: { teacherId: userId! } }, { taughtById: userId! }];
   }
 
   // Vật chất hoá buổi đã tới hạn (mô hình B); chỉ hiện buổi THẬT tới hôm nay (lịch sử + tới hạn).
   await ensureDueSessions(classScope);
-  const now = new Date();
-  const todayEnc = toVietnamMidnightUTC(
-    new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  );
+  const todayEnc = toVietnamMidnightUTC(vnNow());
 
   // Filter: theo tháng (?month=YYYY-MM). Không chọn → toàn bộ lịch sử tới hôm nay.
   if (/^\d{4}-\d{2}$/.test(queryParams.month ?? "")) {

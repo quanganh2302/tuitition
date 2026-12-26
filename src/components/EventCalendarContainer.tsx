@@ -1,6 +1,6 @@
 import EventCalendar from "./EventCalendar";
 import prisma from "@/lib/prisma";
-import { toVietnamMidnightUTC } from "@/lib/utils";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getScope, orgWhere } from "@/lib/scope";
 import { getTranslations } from "next-intl/server";
 
@@ -17,7 +17,7 @@ const DAY_IDX: Record<string, number> = {
 const EventCalendarContainer = async () => {
   const t = await getTranslations("Dashboard");
   // Số lớp (đang hoạt động: chưa quá endDate + còn HS đang học) học vào từng thứ.
-  const now = new Date();
+  const now = vnNow();
   const todayEnc = toVietnamMidnightUTC(
     new Date(now.getFullYear(), now.getMonth(), now.getDate())
   );

@@ -145,6 +145,7 @@ model ClassSession {
   attendances Attendance[]
   // Lớp nhóm KHÔNG hồ sơ HS (D2): headcount = số HS buổi đó; pay = tiền GV nhận buổi đó.
   headcount   Int? // null = lớp thường (đếm qua attendances)
+  teacherPay  Int? // lớp thường: tiền buổi CHỐT lúc điểm danh (đơn giá chủ lớp khi đó); null = tính theo đơn giá hiện tại
   pay         Int? // tiền GV cho buổi lớp nhóm (lịch sử lưu số thật; tương lai = base + công thức)
 
   @@unique([classId, date])

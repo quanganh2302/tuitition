@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { getScope, orgWhere } from "@/lib/scope";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 
@@ -28,8 +29,8 @@ const UserCard = async ({
     const active = await prisma.student.count({ where: { ...orgWhere(scope), isStudying: true } });
     badge = t("badge_studying", { count: active });
   } else if (type === "teacher") {
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const now = vnNow();
+    const monthStart = toVietnamMidnightUTC(new Date(now.getFullYear(), now.getMonth(), 1));
     const added = await prisma.teacher.count({
       where: { ...orgWhere(scope), createdAt: { gte: monthStart } },
     });

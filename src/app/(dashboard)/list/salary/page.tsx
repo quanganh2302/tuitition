@@ -4,6 +4,7 @@ import { isSoloAdmin } from "@/lib/solo";
 import { computeTeacherSalary, computeSoloIncome } from "@/lib/finance";
 import { getTranslations } from "next-intl/server";
 import Table from "@/components/Table";
+import { vnNow } from "@/lib/utils";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -16,7 +17,7 @@ const SalaryPage = async ({
   const { userId, role } = scope;
   const ts = await getTranslations("Salary");
 
-  const now = new Date();
+  const now = vnNow();
   const monthStr = searchParams.month || `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
   const [year, month] = monthStr.split("-").map(Number);
 

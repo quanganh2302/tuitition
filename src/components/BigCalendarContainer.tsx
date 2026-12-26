@@ -1,9 +1,9 @@
 import prisma from "@/lib/prisma";
 import BigCalendarClient from "./BigCalendarClient";
 import { Prisma } from "@prisma/client";
-import { ensureDueSessions } from "@/lib/actions";
+import { ensureDueSessions } from "@/lib/sessions";
 import { weekdayOccurrences } from "@/lib/scheduling";
-import { toVietnamMidnightUTC } from "@/lib/utils";
+import { toVietnamMidnightUTC, vnNow } from "@/lib/utils";
 import { DEFAULT_CENTER_COLOR, DEFAULT_PRIVATE_COLOR } from "@/lib/classColors";
 
 const BigCalendarContainer = async ({
@@ -25,7 +25,7 @@ const BigCalendarContainer = async ({
   // Vật chất hoá buổi đã tới hạn cho phạm vi này trước khi vẽ.
   await ensureDueSessions(where);
 
-  const now = new Date();
+  const now = vnNow();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayEnc = toVietnamMidnightUTC(today);
   // Chỉ lấy buổi thật trong ~2 tháng gần đây (đừng kéo cả lịch sử) — lịch chủ yếu xem gần hiện tại.
@@ -37,7 +37,16 @@ const BigCalendarContainer = async ({
   );
 
   const classes = await prisma.class.findMany({
-    where,
+    // Lịch GV: thêm lớp của người khác mà GV này có buổi dạy thay.
+    where:
+      type === "teacherId"
+        ? {
+            OR: [
+              where,
+              { classSessions: { some: { taughtById: String(id), date: { gte: windowStart } } } },
+            ],
+          }
+        : where,
     include: {
       classSessions: { where: { date: { gte: windowStart } } },
       students: { where: { isStudying: true }, select: { id: true } },
@@ -51,16 +60,21 @@ const BigCalendarContainer = async ({
     // Màu lịch: CENTER (nhóm hoặc chọn tay) dùng chung 1 màu; PRIVATE theo màu đã chọn ở form.
     const colorKey =
       cls.type === "CENTER" ? DEFAULT_CENTER_COLOR : cls.color || DEFAULT_PRIVATE_COLOR;
+    // base = nửa đêm VN (mã hoá UTC) → cộng giờ học ra đúng thời điểm, không phụ thuộc múi giờ server.
     const at = (base: Date) => {
-      const s = new Date(base);
-      s.setHours(cls.startTime.getUTCHours(), cls.startTime.getUTCMinutes(), 0, 0);
-      const e = new Date(base);
-      e.setHours(cls.endTime.getUTCHours(), cls.endTime.getUTCMinutes(), 0, 0);
-      return { s, e };
+      const plus = (t: Date) =>
+        new Date(base.getTime() + (t.getUTCHours() * 60 + t.getUTCMinutes()) * 60 * 1000);
+      return { s: plus(cls.startTime), e: plus(cls.endTime) };
     };
 
+    // Lớp của GV khác → chỉ hiện buổi mình dạy thay, không vẽ buổi dự kiến.
+    const substitute = type === "teacherId" && cls.teacherId !== String(id);
+    const sessions = substitute
+      ? cls.classSessions.filter((ss) => ss.taughtById === String(id))
+      : cls.classSessions;
+
     // Buổi THẬT (đã vật chất hoá) — click điểm danh nếu date <= hôm nay.
-    const real = cls.classSessions.map((ss) => {
+    const real = sessions.map((ss) => {
       const { s, e } = at(new Date(ss.date));
       const attendable = ss.date <= todayEnc;
       const mark =
@@ -86,7 +100,7 @@ const BigCalendarContainer = async ({
     // Buổi TƯƠNG LAI ẢO (không lưu) — chỉ khi lớp còn active; hiển thị đồng bộ lịch, không click.
     const active =
       cls.students.length > 0 && (!cls.endDate || cls.endDate >= todayEnc);
-    if (!active) return real;
+    if (!active || substitute) return real;
 
     const materialized = new Set(cls.classSessions.map((ss) => ss.date.getTime()));
     let futs = weekdayOccurrences(cls.date, tomorrow, horizonEnd);

@@ -1,5 +1,6 @@
 import Menu from "@/components/Menu";
 import Navbar from "@/components/Navbar";
+import Skeleton from "@/components/Skeleton";
 import SignedOutRedirect from "@/components/SignedOutRedirect";
 import SupportHub from "@/components/SupportHub";
 import { getScope } from "@/lib/scope";
@@ -9,6 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { unstable_cache } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 
 // Trung tâm bị super-admin khoá → chặn truy cập (cờ suspended trên org publicMetadata).
 // Cache 60s: tránh gọi API Clerk sống trên MỖI lần điều hướng (đang chặn cả layout, kể cả
@@ -61,11 +63,16 @@ export default async function DashboardLayout({
           <Image src="/logo.png" alt="logo" width={32} height={32} />
           <span className="hidden lg:block font-bold">SchooLucas</span>
         </Link>
-        <Menu />
+        {/* Menu/Navbar cần truy vấn (solo?, thông báo) → không để chúng chặn khung trang. */}
+        <Suspense fallback={<Skeleton className="mt-8 h-72" />}>
+          <Menu />
+        </Suspense>
       </div>
       {/* RIGHT */}
       <div className="w-[86%] md:w-[92%] lg:w-[84%] xl:w-[86%] bg-[#F7F8FA] overflow-hidden flex flex-col">
-        <Navbar />
+        <Suspense fallback={<Skeleton className="m-4 h-9" />}>
+          <Navbar />
+        </Suspense>
         {/* Khung bao giới hạn chiều cao còn lại (sidebar + navbar đứng yên). overflow-auto để làm
             lưới an toàn: các trang có bảng riêng (đã tự cuộn bên trong card) không kích hoạt cuộn ở
             đây; các trang khác (dashboard, chi tiết GV/HS, form...) không tự quản cuộn thì vẫn cuộn

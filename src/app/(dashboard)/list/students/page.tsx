@@ -34,7 +34,7 @@ const StudentListPage = async ({
     { header: tc("phone"), accessor: "phone", className: "hidden lg:table-cell" },
     { header: tc("address"), accessor: "address", className: "hidden lg:table-cell" },
     ...(canManage
-      ? [{ header: tc("actions"), accessor: "actions", className: "hidden lg:table-cell" }]
+      ? [{ header: tc("actions"), accessor: "actions" }]
       : []),
   ];
   const renderRow = (item: StudentList) => (
@@ -69,8 +69,8 @@ const StudentListPage = async ({
       <td className="hidden md:table-cell">
         {item.tuition ? Number(item.tuition).toLocaleString("vi-VN") : "0"} VND
       </td>
-      <td className="hidden md:table-cell">{item.phone}</td>
-      <td className="hidden md:table-cell">{item.address}</td>
+      <td className="hidden lg:table-cell">{item.phone}</td>
+      <td className="hidden lg:table-cell">{item.address}</td>
       <td>
         <div className="flex items-center gap-2">
           <Link href={`/list/students/${item.id}`}>
