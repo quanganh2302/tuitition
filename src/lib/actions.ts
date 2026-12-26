@@ -20,6 +20,13 @@ type CurrentState = { success: boolean; error: boolean; message?: string };
 // Vai trò + id + tenant (orgId) của người dùng hiện tại. Xem lib/scope.ts.
 const getCurrentActor = (): Scope => getScope();
 
+// Tài khoản dùng thử công khai: CHỈ XEM. MỌI action ghi dữ liệu phải gọi hàm này ở dòng đầu
+// (scripts/check-demo-guard.mjs kiểm tra không sót action nào).
+const denyIfDemo = () =>
+  getCurrentActor().isDemo
+    ? { success: false, error: true, message: "Tài khoản demo chỉ xem, không lưu thay đổi." }
+    : null;
+
 // Chặn nếu không phải admin (dùng cho CRUD giáo viên/phụ huynh — chỉ trung tâm quản).
 const denyIfNotAdmin = () => {
   const { role } = getCurrentActor();
@@ -190,6 +197,8 @@ export const createClass = async (
   currentState: CurrentState,
   data: ClassSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const { userId, role, orgId } = getCurrentActor();
   const teacherId = role === "teacher" ? userId : data.teacherId || null;
   // Lớp nhóm theo sĩ số (D2): type=CENTER, không roster, lưu base + rate.
@@ -243,6 +252,8 @@ export const updateClass = async (
   currentState: CurrentState,
   data: ClassSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   if (!data.id) {
     return { success: false, error: true, message: "Thiếu ID để cập nhật." };
   }
@@ -307,6 +318,8 @@ export const deleteClass = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const id = data.get("id") as string;
   const scope = getCurrentActor();
   const { userId, role } = scope;
@@ -340,6 +353,8 @@ export const createTeacher = async (
   currentState: CurrentState,
   data: TeacherSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
   const { orgId } = getCurrentActor();
@@ -424,6 +439,8 @@ export const updateTeacher = async (
   currentState: CurrentState,
   data: TeacherSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
   if (!data.id) {
@@ -471,6 +488,8 @@ export const deleteTeacher = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
   const id = data.get("id") as string;
@@ -497,6 +516,8 @@ export const createStudent = async (
   currentState: CurrentState,
   data: StudentSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   console.log("Creating student with data:", data);
 
   // Chủ sở hữu HS: teacher tạo → chính họ; admin tạo → chọn từ form
@@ -552,6 +573,8 @@ export const updateStudent = async (
   currentState: CurrentState,
   data: StudentSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   if (!data.id) {
     return { success: false, error: true, message: "Thiếu ID để cập nhật." };
   }
@@ -615,6 +638,8 @@ export const deleteStudent = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const id = data.get("id") as string;
   const scope = getCurrentActor();
   const { userId, role } = scope;
@@ -649,6 +674,8 @@ export const createParent = async (
   currentState: CurrentState,
   data: ParentSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
   const { orgId } = getCurrentActor();
@@ -676,6 +703,8 @@ export const updateParent = async (
   currentState: CurrentState,
   data: ParentSchema
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
   const scope = getCurrentActor();
@@ -709,6 +738,8 @@ export const deleteParent = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const deny = denyIfNotAdmin();
   if (deny) return deny;
   const id = data.get("id") as string;
@@ -735,6 +766,8 @@ export const deleteClassSession = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const id = data.get("id") as string;
   const scope = getCurrentActor();
   const { userId, role } = scope;
@@ -775,6 +808,8 @@ export const markAttendance = async (
     attendance: { studentId: string; present: boolean }[];
   }
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   try {
     const scope = getCurrentActor();
     const { userId, role } = scope;
@@ -856,6 +891,8 @@ export const closeMonthlyTuition = async (
   currentState: CurrentState,
   data: { year: number; month: number }
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const { userId, role, orgId } = getCurrentActor();
   if (role !== "admin" && role !== "teacher") {
     return { success: false, error: true, message: "Không có quyền." };
@@ -884,6 +921,8 @@ export const setTuitionPaid = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const id = data.get("id") as string;
   const paid = data.get("paid") === "true";
   const scope = getCurrentActor();
@@ -918,6 +957,8 @@ export const updateMonthlyTuitionAmount = async (
   currentState: CurrentState,
   data: FormData
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const id = data.get("id") as string;
   const totalAmount = Number(data.get("totalAmount"));
   const scope = getCurrentActor();
@@ -959,6 +1000,8 @@ export const recordGroupSession = async (
   currentState: CurrentState,
   data: { classId: string; date: string; headcount: number; pay?: number | null }
 ) => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const scope = getCurrentActor();
   try {
     const klass = await prisma.class.findFirst({
@@ -1086,6 +1129,8 @@ export const setOrgSuspended = async (
 // Admin trung tâm XIN NÂNG hạn mức GV (khi createTeacher trả code "LIMIT"). Chỉ set cờ
 // upgradeRequested trên org → super-admin thấy ở /platform và duyệt. Xem docs/DESIGN-multi-tenant.md.
 export const requestTeacherLimit = async (): Promise<CurrentState> => {
+  const demo = denyIfDemo();
+  if (demo) return demo;
   const scope = getCurrentActor();
   if (scope.role !== "admin" || !scope.orgId) {
     return { success: false, error: true, message: "Chỉ admin trung tâm được gửi yêu cầu." };

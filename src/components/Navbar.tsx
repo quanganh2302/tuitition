@@ -81,7 +81,8 @@ const Navbar = async () => {
             {scope.role ? t(`role_${scope.role}`) : ""}
           </span>
         </div>
-        <UserButton />
+        {/* Demo dùng chung: ẩn trang hồ sơ Clerk (đổi mật khẩu). Đăng xuất vẫn có ở Menu. */}
+        {!scope.isDemo && <UserButton />}
       </div>
     </div>
   );
