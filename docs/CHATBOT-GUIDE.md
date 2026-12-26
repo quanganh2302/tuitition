@@ -34,6 +34,8 @@ Thứ tự nên làm:
 - Mỗi học viên có một mức học phí/buổi riêng, dùng chung cho mọi lớp học viên đó học.
 - Quản lý trung tâm chọn "Giáo viên phụ trách". Bỏ trống thì chỉ quản lý nhìn thấy học viên đó. Giáo viên solo bỏ trống thì học viên tự thuộc về mình. Giáo viên tự thêm thì học viên tự thuộc về mình.
 - Học viên nghỉ học: bấm sửa, bỏ tick "Đang theo học". Không nên xoá, vì xoá có thể làm mất lịch sử điểm danh.
+- Nhãn đỏ "Đã nghỉ" cạnh tên trong danh sách "Học viên" nghĩa là học viên đó đang không được tick "Đang theo học". Hồ sơ, lịch sử điểm danh và học phí cũ vẫn giữ nguyên. Lớp không còn học viên nào đang theo học thì ngừng tự sinh buổi mới. Học lại thì tick lại "Đang theo học".
+- Học viên "Đã nghỉ" vẫn còn trong danh sách điểm danh nếu chưa bỏ khỏi lớp. Nên bỏ tick lớp đó trong form sửa học viên, để không bị điểm danh nhầm là có mặt và tính học phí.
 
 ## 5. Lớp học
 
