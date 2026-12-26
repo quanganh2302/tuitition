@@ -9,6 +9,7 @@ export type Scope = {
   role?: string;
   orgId: string | null;
   isSuperAdmin: boolean;
+  isDemo: boolean; // tài khoản dùng thử công khai (publicMetadata.demo) → chỉ xem
 };
 
 // Vai trò + tenant (orgId) của người dùng hiện tại.
@@ -18,9 +19,9 @@ export type Scope = {
 // Gán publicMetadata.orgId lúc tạo tài khoản (provisionAccount / createTeacher). Xem docs/DESIGN-multi-tenant.md.
 export const getScope = (): Scope => {
   const { userId, sessionClaims } = auth();
-  const meta = sessionClaims?.metadata as { role?: string; orgId?: string } | undefined;
+  const meta = sessionClaims?.metadata as { role?: string; orgId?: string; demo?: boolean } | undefined;
   const role = meta?.role;
-  return { userId, role, orgId: meta?.orgId ?? null, isSuperAdmin: role === "superadmin" };
+  return { userId, role, orgId: meta?.orgId ?? null, isSuperAdmin: role === "superadmin", isDemo: meta?.demo === true };
 };
 
 // Điều kiện tenant để MERGE vào where của model có cột orgId (Teacher/Student/Class/Parent/ClassSession/MonthlyTuition).

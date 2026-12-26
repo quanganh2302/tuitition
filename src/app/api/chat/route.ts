@@ -12,7 +12,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 const hits = new Map<string, number[]>();
 
 export async function POST(req: NextRequest) {
-  const { userId, role, orgId } = getScope();
+  const { userId, role, orgId, isDemo } = getScope();
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const url = process.env.N8N_CHAT_WEBHOOK_URL;
@@ -36,7 +36,8 @@ export async function POST(req: NextRequest) {
       // sessionId = userId → n8n Chat Memory tách hội thoại theo người dùng; orgId để lọc tài liệu RAG theo trung tâm.
       body: JSON.stringify({
         message,
-        sessionId: userId,
+        // Demo nhiều người dùng chung → không nối bộ nhớ hội thoại, tránh lộ câu hỏi của người khác.
+        sessionId: isDemo ? crypto.randomUUID() : userId,
         userId,
         orgId,
         role,
