@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import guideImages from "@/lib/guideImages.json";
@@ -75,7 +75,8 @@ const ICON = {
 
 type Msg = { from: "user" | "bot"; text: string };
 // id do /api/chat cấp ở câu đầu; bot nhớ ngữ cảnh theo id này.
-type Conv = { id?: string; msgs: Msg[] };
+// at = lúc bắt đầu, dùng làm khoá trong lịch sử.
+type Conv = { id?: string; at?: number; msgs: Msg[] };
 
 const loadConv = (key: string): Conv => {
   try {
@@ -83,6 +84,67 @@ const loadConv = (key: string): Conv => {
     if (Array.isArray(c?.msgs)) return c;
   } catch {} // server render hoặc trình duyệt chặn storage
   return { msgs: [] };
+};
+
+// Lịch sử: localStorage của máy này (không lưu database), mới nhất trước.
+const MAX_HISTORY = 20;
+const loadHistory = (key: string): Conv[] => {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (Array.isArray(list)) return list.filter((c) => c?.at && c.msgs?.length);
+  } catch {}
+  return [];
+};
+const saveHistory = (key: string, list: Conv[]) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(list.slice(0, MAX_HISTORY)));
+  } catch {}
+};
+
+const HistoryView = ({ storageKey, big, onOpen, onDelete }: {
+  storageKey: string;
+  big: boolean;
+  onOpen: (c: Conv) => void;
+  onDelete: (c: Conv) => void;
+}) => {
+  const t = useTranslations("Support");
+  const locale = useLocale();
+  const [list, setList] = useState(() => loadHistory(storageKey));
+  const remove = (c: Conv) => {
+    const rest = loadHistory(storageKey).filter((x) => x.at !== c.at);
+    saveHistory(storageKey, rest);
+    setList(rest);
+    onDelete(c);
+  };
+  return (
+    <>
+      <ul className={`mt-4 max-h-[calc(100vh-220px)] overflow-y-auto flex flex-col gap-2 ${big ? "h-[720px]" : "h-[400px]"}`}>
+        {list.length === 0 && <li className="m-auto text-[13px] text-[#595959]">{t("history_empty")}</li>}
+        {list.map((c) => (
+          <li key={c.at} className="flex items-center rounded-lg bg-[#f7f7f7] hover:bg-[#efefef]">
+            <button type="button" onClick={() => onOpen(c)} className="flex-1 min-w-0 px-3 py-2 text-left">
+              <span className="block truncate text-[13px] font-medium text-[#141414]">{c.msgs[0].text}</span>
+              <span className="block text-[11px] text-[#595959]">
+                {new Date(c.at!).toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => remove(c)}
+              aria-label={t("history_delete")}
+              title={t("history_delete")}
+              className={`${HEADER_BTN} shrink-0 enabled:hover:bg-white`}
+            >
+              <svg {...ICON} width={16} height={16}>
+                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[11px] text-[#595959]">{t("history_note", { max: MAX_HISTORY })}</p>
+    </>
+  );
 };
 
 // Khung chat với trợ lý ảo — gọi /api/chat (route này proxy sang n8n, xem src/app/api/chat/route.ts).
@@ -97,7 +159,7 @@ const ChatView = ({ conv, setConv, loading, setLoading, big }: {
   const [input, setInput] = useState("");
   const { msgs } = conv;
   const add = (from: Msg["from"], text: string, id?: string) =>
-    setConv((c) => ({ id: id ?? c.id, msgs: [...c.msgs, { from, text }] }));
+    setConv((c) => ({ id: id ?? c.id, at: c.at ?? Date.now(), msgs: [...c.msgs, { from, text }] }));
   const lastRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -179,7 +241,9 @@ const SupportHub = ({ userId }: { userId: string }) => {
   const [open, setOpen] = useState(false);
   const [chat, setChat] = useState(false);
   const [big, setBig] = useState(false);
-  // Giữ chat khi F5, tách theo tài khoản; đóng tab là hết. Lúc mới tải panel luôn đóng nên không lệch hydration.
+  const [hist, setHist] = useState(false);
+  // Cuộc đang mở giữ trong sessionStorage (F5 không mất, tab mới thì bắt đầu cuộc mới), lịch sử ở localStorage.
+  // Cả hai tách theo tài khoản. Lúc mới tải panel luôn đóng nên không lệch hydration.
   const key = `chat:${userId}`;
   const [conv, setConv] = useState(() => loadConv(key));
   const [loading, setLoading] = useState(false);
@@ -189,6 +253,11 @@ const SupportHub = ({ userId }: { userId: string }) => {
     try {
       sessionStorage.setItem(key, JSON.stringify(conv));
     } catch {}
+    if (!conv.at) return;
+    const list = loadHistory(key);
+    // Chỉ mở lại cuộc cũ, chưa hỏi thêm → giữ nguyên thứ tự.
+    if (list.find((c) => c.at === conv.at)?.msgs.length === conv.msgs.length) return;
+    saveHistory(key, [conv, ...list.filter((c) => c.at !== conv.at)]);
   }, [key, conv]);
 
   useEffect(() => {
@@ -221,8 +290,16 @@ const SupportHub = ({ userId }: { userId: string }) => {
             <div className="flex shrink-0">
               {chat && (
                 <>
-                  {/* TODO: chưa có chức năng lịch sử, mới để sẵn icon (Lucide "history"). */}
-                  <button type="button" disabled aria-label={t("chat_history")} title={t("chat_history")} className={HEADER_BTN}>
+                  {/* Khoá cả 2 nút khi đang chờ trả lời: đổi cuộc lúc này thì câu trả lời rơi vào cuộc khác. Icon Lucide "history". */}
+                  <button
+                    type="button"
+                    onClick={() => setHist(!hist)}
+                    disabled={loading}
+                    aria-pressed={hist}
+                    aria-label={t("chat_history")}
+                    title={t("chat_history")}
+                    className={`${HEADER_BTN} ${hist ? "bg-[#FFF1A3]" : ""}`}
+                  >
                     <svg {...ICON}>
                       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5m4-1v5l4 2" />
                     </svg>
@@ -230,8 +307,11 @@ const SupportHub = ({ userId }: { userId: string }) => {
                   {/* Bong bóng của Tabler "message-circle-plus", dấu cộng đổi thành huy hiệu tròn đặc. */}
                   <button
                     type="button"
-                    onClick={() => setConv({ msgs: [] })}
-                    disabled={loading || !conv.msgs.length}
+                    onClick={() => {
+                      setConv({ msgs: [] });
+                      setHist(false);
+                    }}
+                    disabled={loading || (!hist && !conv.msgs.length)}
                     aria-label={t("chat_new")}
                     title={t("chat_new")}
                     className={HEADER_BTN}
@@ -264,7 +344,17 @@ const SupportHub = ({ userId }: { userId: string }) => {
               </button>
             </div>
           </div>
-          {chat ? (
+          {chat && hist ? (
+            <HistoryView
+              storageKey={key}
+              big={big}
+              onOpen={(c) => {
+                setConv(c);
+                setHist(false);
+              }}
+              onDelete={(c) => c.at === conv.at && setConv({ msgs: [] })}
+            />
+          ) : chat ? (
             <ChatView conv={conv} setConv={setConv} loading={loading} setLoading={setLoading} big={big} />
           ) : (
           <div className="mt-4 flex flex-col gap-2">
@@ -304,6 +394,7 @@ const SupportHub = ({ userId }: { userId: string }) => {
         <button
           onClick={() => {
             setChat(false); // luôn mở ở danh sách kênh (khung chat không có nút quay lại)
+            setHist(false);
             setOpen(true);
           }}
           aria-label={t("open")}
