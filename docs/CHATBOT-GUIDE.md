@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng web quản lý dạy nhạc
+# Hướng dẫn sử dụng web quản lý dạy học
 
 ## 1. Loại tài khoản
 

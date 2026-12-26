@@ -26,7 +26,7 @@ Mỗi khi câu trả lời chỉ cách làm một việc có trong danh sách tr
 const ROLE = `{{ $json.body.role === 'admin' ? 'quản lý trung tâm hoặc giáo viên solo (chưa rõ là loại nào)' : $json.body.role === 'teacher' ? 'giáo viên của một trung tâm' : 'chưa rõ' }}`;
 const LANG = `{{ $json.body.locale === 'en' ? 'English' : 'tiếng Việt' }}`;
 
-const systemMessage = `=Bạn là trợ lý hỗ trợ trong một web quản lý dạy nhạc. Bạn giúp người đang đăng nhập biết cách dùng web.
+const systemMessage = `=Bạn là trợ lý hỗ trợ trong một web quản lý dạy học. Bạn giúp người đang đăng nhập biết cách dùng web.
 
 Người hỏi là: ${ROLE}. Trả lời bằng: ${LANG}.
 

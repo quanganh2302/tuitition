@@ -98,7 +98,7 @@ export const teacherSchema = z.object({
   phone: z.string().optional(),
   avatar: z.string().optional(),
   sex: UserSexEnum,
-  subject: z.string().optional(), // bộ môn / nhạc cụ
+  subject: z.string().optional(), // bộ môn
   // Tham số lương (VND)
   privateRatePerSession: z.coerce.number().int().min(0).default(0),
   centerBasePerSession: z.coerce.number().int().min(0).default(0),

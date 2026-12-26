@@ -21,9 +21,9 @@ const upsertUser = async (username: string, firstName: string) => {
 };
 
 const teachers = [
-  { username: "demo-giaovien", teacherName: "Nguyễn Minh Anh", sex: "FEMALE", subject: "Piano" },
-  { username: "demo-gv-guitar", teacherName: "Trần Quốc Bảo", sex: "MALE", subject: "Guitar" },
-  { username: "demo-gv-violin", teacherName: "Lê Thu Hà", sex: "FEMALE", subject: "Violin" },
+  { username: "demo-giaovien", teacherName: "Nguyễn Minh Anh", sex: "FEMALE", subject: "Tiếng Anh" },
+  { username: "demo-gv-toan", teacherName: "Trần Quốc Bảo", sex: "MALE", subject: "Toán" },
+  { username: "demo-gv-ve", teacherName: "Lê Thu Hà", sex: "FEMALE", subject: "Vẽ, Piano" },
 ] as const;
 
 const studentNames = [
@@ -37,15 +37,15 @@ const joinMonth = [0, 0, 2, 4, 7, 0, 3, 8, 0, 1, 5, 9, 1, 2, 6, 9, 3, 7];
 
 // [tên lớp, giáo viên, loại, thứ, giờ, học viên, màu]
 const classes: [string, number, "CENTER" | "PRIVATE", Day, string, string, number[], string?][] = [
-  ["Piano cơ bản", 0, "CENTER", "SATURDAY", "09:00", "10:30", [0, 1, 2, 3, 4]],
-  ["Piano nâng cao", 0, "CENTER", "WEDNESDAY", "18:00", "19:30", [5, 6, 7]],
-  ["Piano 1-1 Gia Hân", 0, "PRIVATE", "TUESDAY", "17:30", "18:30", [0], "sky"],
-  ["Piano 1-1 Tuấn Kiệt", 0, "PRIVATE", "THURSDAY", "19:00", "20:00", [5], "pink"],
-  ["Guitar đệm hát", 1, "CENTER", "SUNDAY", "14:00", "15:30", [8, 9, 10, 11]],
-  ["Guitar 1-1 Hải Nam", 1, "PRIVATE", "MONDAY", "18:00", "19:00", [9], "green"],
-  ["Violin thiếu nhi", 2, "CENTER", "SATURDAY", "15:00", "16:30", [12, 13, 14, 15]],
-  ["Violin 1-1 Thiên Phúc", 2, "PRIVATE", "FRIDAY", "17:30", "18:30", [16], "yellow"],
-  ["Violin 1-1 Hà My", 2, "PRIVATE", "MONDAY", "19:00", "20:00", [17], "sky"],
+  ["Tiếng Anh cơ bản", 0, "CENTER", "SATURDAY", "09:00", "10:30", [0, 1, 2, 3, 4]],
+  ["Tiếng Anh giao tiếp", 0, "CENTER", "WEDNESDAY", "18:00", "19:30", [5, 6, 7]],
+  ["Tiếng Anh 1-1 Gia Hân", 0, "PRIVATE", "TUESDAY", "17:30", "18:30", [0], "sky"],
+  ["Tiếng Anh 1-1 Tuấn Kiệt", 0, "PRIVATE", "THURSDAY", "19:00", "20:00", [5], "pink"],
+  ["Toán tư duy", 1, "CENTER", "SUNDAY", "14:00", "15:30", [8, 9, 10, 11]],
+  ["Toán 1-1 Hải Nam", 1, "PRIVATE", "MONDAY", "18:00", "19:00", [9], "green"],
+  ["Vẽ thiếu nhi", 2, "CENTER", "SATURDAY", "15:00", "16:30", [12, 13, 14, 15]],
+  ["Piano 1-1 Thiên Phúc", 2, "PRIVATE", "FRIDAY", "17:30", "18:30", [16], "yellow"],
+  ["Piano 1-1 Hà My", 2, "PRIVATE", "MONDAY", "19:00", "20:00", [17], "sky"],
 ];
 
 async function main() {
