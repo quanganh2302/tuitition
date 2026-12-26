@@ -35,7 +35,7 @@ Thứ tự nên làm:
 - Quản lý trung tâm chọn "Giáo viên phụ trách". Bỏ trống thì chỉ quản lý nhìn thấy học viên đó. Giáo viên solo bỏ trống thì học viên tự thuộc về mình. Giáo viên tự thêm thì học viên tự thuộc về mình.
 - Học viên nghỉ học: bấm sửa, bỏ tick "Đang theo học". Không nên xoá, vì xoá có thể làm mất lịch sử điểm danh.
 - Nhãn đỏ "Đã nghỉ" cạnh tên trong danh sách "Học viên" nghĩa là học viên đó đang không được tick "Đang theo học". Hồ sơ, lịch sử điểm danh và học phí cũ vẫn giữ nguyên. Lớp không còn học viên nào đang theo học thì ngừng tự sinh buổi mới. Học lại thì tick lại "Đang theo học".
-- Học viên "Đã nghỉ" vẫn còn trong danh sách điểm danh nếu chưa bỏ khỏi lớp. Nên bỏ tick lớp đó trong form sửa học viên, để không bị điểm danh nhầm là có mặt và tính học phí.
+- Học viên "Đã nghỉ" vẫn còn trong danh sách điểm danh nếu chưa bỏ khỏi lớp. Ở đó có nhãn "Đã nghỉ", không được tick sẵn, và nút "Tất cả có mặt" cũng bỏ qua. Muốn không hiện nữa thì bỏ tick lớp đó trong form sửa học viên.
 
 ## 5. Lớp học
 
@@ -51,7 +51,7 @@ Thứ tự nên làm:
 ## 6. Buổi học và điểm danh
 
 - Buổi học tự sinh theo ngày dạy của lớp, không tạo bằng tay. Danh sách "Buổi học" chỉ có các buổi đến hôm nay; buổi sắp tới xem ở lịch.
-- Điểm danh: menu "Buổi học", bấm nút sửa ở buổi cần điểm danh, chọn "Đã dạy", tick những học viên có mặt (mặc định tick sẵn tất cả; có nút "Tất cả có mặt" và "Bỏ chọn tất cả"), bấm "Lưu điểm danh".
+- Điểm danh: menu "Buổi học", bấm nút sửa ở buổi cần điểm danh, chọn "Đã dạy", tick những học viên có mặt (mặc định tick sẵn tất cả, trừ học viên "Đã nghỉ"; có nút "Tất cả có mặt" và "Bỏ chọn tất cả"), bấm "Lưu điểm danh".
 - Buổi nghỉ: cũng mở buổi đó, chọn "Nghỉ dạy" rồi lưu. Buổi nghỉ không tính học phí và không tính lương.
 - Không xoá được buổi nằm trong lịch của tháng hiện tại, vì hệ thống sẽ tự tạo lại. Hãy chọn "Nghỉ dạy".
 - Không điểm danh được buổi chưa tới ngày.

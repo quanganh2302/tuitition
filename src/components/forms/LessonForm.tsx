@@ -9,7 +9,7 @@ import { checkStyle, Segments, TeacherSelect } from "../InputField";
 import FormDialog, { secondaryButton, Section } from "./ui/FormDialog";
 import useFormAction from "./ui/useFormAction";
 
-type StudentRow = { id: string; studentName: string };
+type StudentRow = { id: string; studentName: string; isStudying: boolean };
 
 const LessonForm = ({
   data,
@@ -21,6 +21,7 @@ const LessonForm = ({
   relatedData?: any;
 }) => {
   const tf = useTranslations("Forms");
+  const ts = useTranslations("Students");
   const locale = useLocale();
   const id = useId();
   const sessionId: string = data?.id;
@@ -58,12 +59,12 @@ const LessonForm = ({
         setIsAdmin(!!d.isAdmin);
         setTeachers(d.teachers || []);
         setTaughtById(d.taughtById || "");
-        // Mặc định: đã có bản ghi → theo bản ghi; chưa có → mặc định Có mặt
+        // Mặc định: đã có bản ghi → theo bản ghi; chưa có → Có mặt, trừ HS đã nghỉ (tránh tính nhầm học phí)
         const p: Record<string, boolean> = {};
         for (const s of d.students || []) {
           p[s.id] = d.attendance?.[s.id]
             ? d.attendance[s.id] === "PRESENT"
-            : true;
+            : s.isStudying;
         }
         setPresent(p);
       } catch (e) {
@@ -98,7 +99,8 @@ const LessonForm = ({
     : tf("attendance_desc");
 
   const markAll = (checked: boolean) => {
-    setPresent(Object.fromEntries(students.map((s) => [s.id, checked])));
+    // "Tất cả có mặt" không đụng HS đã nghỉ: giữ nguyên tick đang có.
+    setPresent((prev) => Object.fromEntries(students.map((s) => [s.id, checked && (s.isStudying || !!prev[s.id])])));
   };
 
   return (
@@ -151,7 +153,14 @@ const LessonForm = ({
                       {students.map((s) => (
                         <label key={s.id} htmlFor={`${id}-${s.id}`}
                           className={`flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-700 ${present[s.id] ? "bg-lucasSkyLight" : "hover:bg-slate-50"}`}>
-                          <span className="font-medium">{s.studentName}</span>
+                          <span className="flex flex-wrap items-center gap-2 font-medium">
+                            {s.studentName}
+                            {!s.isStudying && (
+                              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-normal text-red-700">
+                                {ts("stopped")}
+                              </span>
+                            )}
+                          </span>
                           <input id={`${id}-${s.id}`} type="checkbox" className={checkStyle}
                             checked={!!present[s.id]}
                             onChange={(event) => {

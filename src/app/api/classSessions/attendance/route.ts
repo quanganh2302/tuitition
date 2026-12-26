@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     include: {
       class: {
         include: {
-          students: { select: { id: true, studentName: true } },
+          students: { select: { id: true, studentName: true, isStudying: true } },
         },
       },
       attendances: { select: { studentId: true, status: true } },
