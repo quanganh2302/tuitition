@@ -104,6 +104,57 @@ export const generateMonthlyTuition = async (
   return count;
 };
 
+// Buổi được điểm danh SAU khi khoản học phí đã chốt (vd chốt ngày 20, còn dạy tới 31) → chưa nằm trong số tiền.
+// Chỉ PHÁT HIỆN để người dùng tự cập nhật, không tự sửa khoản đã chốt (giữ số nhập tay / dữ liệu cũ).
+// Trả Map<id khoản, { count: số buổi phát sinh, amount: số tiền cả tháng tính lại theo đơn giá hiện tại }>.
+export const findLateSessions = async (
+  items: {
+    id: string;
+    studentId: string;
+    classId: string;
+    year: number;
+    month: number;
+    totalAmount: number;
+    createdAt: Date;
+  }[]
+) => {
+  const result = new Map<string, { count: number; amount: number }>();
+  if (items.length === 0) return result;
+  const atts = await prisma.attendance.findMany({
+    where: {
+      status: "PRESENT",
+      OR: items.map((i) => {
+        const { from, to } = monthRange(i.year, i.month);
+        return {
+          studentId: i.studentId,
+          classSession: { classId: i.classId, status: "TAUGHT" as const, date: { gte: from, lt: to } },
+        };
+      }),
+    },
+    select: {
+      studentId: true,
+      createdAt: true,
+      student: { select: { tuition: true } },
+      classSession: { select: { classId: true, date: true } },
+    },
+  });
+  for (const i of items) {
+    const { from, to } = monthRange(i.year, i.month);
+    const own = atts.filter(
+      (a) =>
+        a.studentId === i.studentId &&
+        a.classSession.classId === i.classId &&
+        a.classSession.date >= from &&
+        a.classSession.date < to
+    );
+    const count = own.filter((a) => a.createdAt > i.createdAt).length;
+    const amount = own.reduce((s, a) => s + a.student.tuition, 0);
+    // Đã cập nhật số tiền rồi (amount <= totalAmount) → thôi báo.
+    if (count > 0 && amount > i.totalAmount) result.set(i.id, { count, amount });
+  }
+  return result;
+};
+
 export type SalaryLine = {
   sessionId: string;
   classId: string;

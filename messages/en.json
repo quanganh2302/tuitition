@@ -122,7 +122,10 @@
     "col_month": "Month",
     "col_amount": "Monthly tuition",
     "col_status": "Status",
-    "close_month": "Close tuition",
+    "close_month": "Close {month}/{year}",
+    "close_current_confirm": "{month}/{year} is not over yet. Sessions marked after closing are not added to closed items automatically. Close anyway?",
+    "late_unpaid": "+{count} sessions after closing (+{diff}₫) — update",
+    "late_paid": "+{count} sessions after closing — collect {diff}₫ more, then update",
     "amount_label": "Amount",
     "view_sessions": "View sessions"
   },

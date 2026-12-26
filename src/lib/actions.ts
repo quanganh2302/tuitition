@@ -12,7 +12,7 @@ import { auth, clerkClient } from "@clerk/nextjs/server";
 import { getScope, orgWhere, type Scope } from "./scope";
 import { toVietnamMidnightUTC, normalizeVN } from "./utils";
 import { weekdayOccurrences } from "./scheduling";
-import { generateMonthlyTuition } from "./finance";
+import { findLateSessions, generateMonthlyTuition } from "./finance";
 import { Prisma } from "@prisma/client";
 
 type CurrentState = { success: boolean; error: boolean; message?: string };
@@ -904,8 +904,8 @@ export const markAttendance = async (
 
 // ===== HỌC PHÍ (surfacing) =====
 
-// Chốt học phí tháng: sinh/cập nhật MonthlyTuition = số buổi có mặt × đơn giá HV.
-// admin: mọi HV; teacher: chỉ HV mình phụ trách. Giữ nguyên paidStatus đã có.
+// Chốt học phí 1 tháng (không phải tháng tương lai): sinh MonthlyTuition cho (HV, lớp) CHƯA chốt.
+// admin: mọi HV; teacher: chỉ HV mình phụ trách. Khoản đã chốt không đổi — chỉ báo nếu có buổi phát sinh.
 export const closeMonthlyTuition = async (
   currentState: CurrentState,
   data: { year: number; month: number }
@@ -916,6 +916,17 @@ export const closeMonthlyTuition = async (
   if (role !== "admin" && role !== "teacher") {
     return { success: false, error: true, message: "Không có quyền." };
   }
+  const { year, month } = data;
+  const vnNow = new Date(Date.now() + 7 * 3600 * 1000); // đọc bằng getUTC* = giờ VN
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12 ||
+    year * 12 + month > vnNow.getUTCFullYear() * 12 + vnNow.getUTCMonth() + 1
+  ) {
+    return { success: false, error: true, message: "Tháng chốt không hợp lệ." };
+  }
   try {
     const ownerTeacherId = role === "teacher" ? userId! : undefined;
     const count = await generateMonthlyTuition(
@@ -924,10 +935,21 @@ export const closeMonthlyTuition = async (
       ownerTeacherId,
       orgId ?? undefined // chỉ chốt học phí trong trung tâm của actor
     );
+    const closed = await prisma.monthlyTuition.findMany({
+      where: {
+        year,
+        month,
+        ...(orgId ? { orgId } : {}),
+        ...(ownerTeacherId ? { student: { ownerTeacherId } } : {}),
+      },
+    });
+    const late = (await findLateSessions(closed)).size;
     return {
       success: true,
       error: false,
-      message: `Đã chốt học phí tháng ${data.month}/${data.year} (${count} khoản).`,
+      message:
+        `Đã chốt học phí tháng ${month}/${year} (${count} khoản mới).` +
+        (late ? ` ${late} khoản chốt trước đó có buổi phát sinh, cần cập nhật số tiền.` : ""),
     };
   } catch (error) {
     console.log(error);

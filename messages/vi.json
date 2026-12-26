@@ -122,7 +122,10 @@
     "col_month": "Tháng",
     "col_amount": "Học phí theo tháng",
     "col_status": "Trạng thái",
-    "close_month": "Chốt học phí",
+    "close_month": "Chốt tháng {month}/{year}",
+    "close_current_confirm": "Tháng {month}/{year} chưa kết thúc. Buổi học điểm danh sau khi chốt sẽ không tự cộng vào khoản đã chốt. Vẫn chốt?",
+    "late_unpaid": "+{count} buổi sau khi chốt (+{diff}₫) — cập nhật",
+    "late_paid": "+{count} buổi sau khi chốt — thu thêm {diff}₫ rồi cập nhật",
     "amount_label": "Số tiền",
     "view_sessions": "Xem buổi học"
   },

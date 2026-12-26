@@ -8,6 +8,7 @@ import SortButton from "@/components/SortButton";
 import FilterMenu from "@/components/FilterMenu";
 import MonthFilter from "@/components/MonthFilter";
 import prisma from "@/lib/prisma";
+import { findLateSessions } from "@/lib/finance";
 import { ITEM_PER_PAGE } from "@/lib/settings";
 import { normalizeVN } from "@/lib/utils";
 import { getScope, orgWhere } from "@/lib/scope";
@@ -36,7 +37,9 @@ const AnnouncementListPage = async ({
     { header: t("col_status"), accessor: "paidStatus" },
     { header: tc("actions"), accessor: "actions", className: "hidden lg:table-cell" },
   ];
-  const renderRow = (item: Announcement) => (
+  const renderRow = (item: Announcement) => {
+    const extra = late.get(item.id);
+    return (
     <tr
       key={item.id}
       className="border-b border-gray-200 even:bg-slate-50 text-sm hover:bg-lucasPurpleLight"
@@ -47,7 +50,21 @@ const AnnouncementListPage = async ({
       <td>
         {item.month}/{item.year}
       </td>
-      <td>{item.totalAmount.toLocaleString("vi-VN")}₫</td>
+      <td>
+        {item.totalAmount.toLocaleString("vi-VN")}₫
+        {extra && (
+          <div>
+            <TuitionAmountEdit
+              id={item.id}
+              amount={extra.amount}
+              label={t(item.paidStatus === "PAID" ? "late_paid" : "late_unpaid", {
+                count: extra.count,
+                diff: (extra.amount - item.totalAmount).toLocaleString("vi-VN"),
+              })}
+            />
+          </div>
+        )}
+      </td>
       <td>
         {canManage ? (
           <TuitionPaidToggle id={item.id} paid={item.paidStatus === "PAID"} />
@@ -71,7 +88,8 @@ const AnnouncementListPage = async ({
         </div>
       </td>
     </tr>
-  );
+    );
+  };
   const { page, ...queryParams } = searchParams;
 
   const p = page ? parseInt(page) : 1;
@@ -113,6 +131,10 @@ const AnnouncementListPage = async ({
     }),
     prisma.monthlyTuition.count({ where: query }),
   ]);
+  // Buổi điểm danh sau khi chốt → báo ngay ở cột số tiền.
+  const late: Awaited<ReturnType<typeof findLateSessions>> = canManage
+    ? await findLateSessions(data)
+    : new Map();
 
   return (
     <div className="bg-white p-4 rounded-md flex-1 m-4 mt-0 flex flex-col min-h-0 [&_table]:has-[[aria-busy=true]]:opacity-50">

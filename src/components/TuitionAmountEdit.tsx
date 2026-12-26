@@ -9,7 +9,16 @@ import Image from "next/image";
 import { updateMonthlyTuitionAmount } from "@/lib/actions";
 
 // Sửa tay số tiền của 1 khoản học phí đã chốt (chốt học phí không tự tính lại khoản đã tồn tại).
-const TuitionAmountEdit = ({ id, amount }: { id: string; amount: number }) => {
+// label: hiện nút chữ thay cho icon (dùng cho cảnh báo buổi phát sinh, amount = số tiền gợi ý).
+const TuitionAmountEdit = ({
+  id,
+  amount,
+  label,
+}: {
+  id: string;
+  amount: number;
+  label?: string;
+}) => {
   const t = useTranslations("Common");
   const tt = useTranslations("Tuition");
   const [open, setOpen] = useState(false);
@@ -32,10 +41,17 @@ const TuitionAmountEdit = ({ id, amount }: { id: string; amount: number }) => {
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
-        className="w-7 h-7 flex items-center justify-center rounded-full bg-lucasSky"
+        onClick={() => {
+          setValue(amount);
+          setOpen(true);
+        }}
+        className={
+          label
+            ? "text-left text-xs text-red-500 underline"
+            : "w-7 h-7 flex items-center justify-center rounded-full bg-lucasSky"
+        }
       >
-        <Image src="/update.png" alt={t("edit")} width={16} height={16} />
+        {label ?? <Image src="/update.png" alt={t("edit")} width={16} height={16} />}
       </button>
       {open && (
         <div className="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center">
