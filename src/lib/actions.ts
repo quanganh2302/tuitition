@@ -594,9 +594,25 @@ export const updateStudent = async (
       return { success: false, error: true, message: "Bạn không có quyền sửa học sinh này." };
     }
   }
+  // Trường form KHÔNG gửi (undefined) → Prisma bỏ qua, giữ giá trị cũ. Chuỗi rỗng = chủ động bỏ chọn.
   const ownerTeacherId =
-    role === "teacher" ? userId : data.ownerTeacherId || null;
+    role === "teacher"
+      ? userId
+      : data.ownerTeacherId === undefined
+      ? undefined
+      : data.ownerTeacherId || null;
   try {
+    // Teacher chỉ thấy lớp của mình trong form → giữ nguyên các lớp HS đang học với GV khác.
+    const hiddenClasses =
+      role === "teacher" && data.classes
+        ? await prisma.class.findMany({
+            where: {
+              students: { some: { id: data.id } },
+              OR: [{ teacherId: null }, { teacherId: { not: userId! } }],
+            },
+            select: { id: true },
+          })
+        : [];
     await prisma.student.update({
       where: { id: data.id },
       data: {
@@ -605,17 +621,20 @@ export const updateStudent = async (
         searchName: normalizeVN(data.studentName),
         address: data.address,
         phone: data.phone || null,
-        avatar: data.avatar || null,
+        avatar: data.avatar || undefined, // không upload ảnh mới → giữ ảnh cũ
         isStudying: data.isStudying || false,
         lessonType: data.lessonType,
         sex: data.sex,
         tuition: data.tuition,
-        parentId: data.parentId || null,
-        classes: {
-          set: data.classes?.map((classId: string) => ({
-            id: classId,
-          })),
-        },
+        parentId: data.parentId || undefined, // form HS không có ô phụ huynh; gỡ liên kết ở form phụ huynh
+        classes: data.classes
+          ? {
+              set: [
+                ...data.classes.map((classId: string) => ({ id: classId })),
+                ...hiddenClasses,
+              ],
+            }
+          : undefined,
         assignments: {
           set: data.assignments?.map((assignmentId: any) => ({
             id: assignmentId,

@@ -50,7 +50,9 @@ const LessonForm = ({
         if (!res.ok) throw new Error(String(res.status));
         const d = await res.json();
         setStudents(d.students || []);
-        setStatus(d.status || "TAUGHT");
+        // Mở form điểm danh = buổi đã diễn ra → UPCOMING (tự sinh) mặc định thành "Đã dạy",
+        // tránh lưu điểm danh mà quên đổi trạng thái (mất học phí + lương buổi đó).
+        setStatus(d.status === "CANCELED" ? "CANCELED" : "TAUGHT");
         setIsAdmin(!!d.isAdmin);
         setTeachers(d.teachers || []);
         setTaughtById(d.taughtById || "");
@@ -86,10 +88,14 @@ const LessonForm = ({
       status: status as "UPCOMING" | "TAUGHT" | "CANCELED",
       // Chỉ gửi taughtById khi ở chế độ trung tâm (có ô gán dạy thay); solo bỏ qua.
       taughtById: isAdmin && teachers.length > 0 ? taughtById || null : undefined,
-      attendance: students.map((s) => ({
-        studentId: s.id,
-        present: !!present[s.id],
-      })),
+      // Chỉ buổi đã dạy mới có điểm danh.
+      attendance:
+        status === "TAUGHT"
+          ? students.map((s) => ({
+              studentId: s.id,
+              present: !!present[s.id],
+            }))
+          : [],
     });
   };
 
@@ -151,6 +157,7 @@ const LessonForm = ({
             )}
           </div>
 
+          {status === "TAUGHT" && (
           <div className="flex flex-col gap-2">
             <label className="text-xs text-gray-500">
               {tf("present_count", {
@@ -184,6 +191,7 @@ const LessonForm = ({
               </div>
             )}
           </div>
+          )}
 
           <button
             onClick={handleSave}

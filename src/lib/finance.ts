@@ -12,7 +12,7 @@ const monthRange = (year: number, month: number) => {
   return { from, to };
 };
 
-// Số buổi 1 HV có mặt (PRESENT) trong 1 lớp, trong tháng.
+// Số buổi ĐÃ DẠY (TAUGHT) mà 1 HV có mặt (PRESENT) trong 1 lớp, trong tháng. Buổi nghỉ/chưa dạy không tính tiền.
 export const countPresentSessions = async (
   studentId: string,
   classId: string,
@@ -24,7 +24,7 @@ export const countPresentSessions = async (
     where: {
       studentId,
       status: "PRESENT",
-      classSession: { classId, date: { gte: from, lt: to } },
+      classSession: { classId, status: "TAUGHT", date: { gte: from, lt: to } },
     },
   });
 };
@@ -56,11 +56,11 @@ export const generateMonthlyTuition = async (
 ) => {
   const { from, to } = monthRange(year, month);
 
-  // Các cặp (student, class) có ít nhất 1 lần điểm danh PRESENT trong tháng.
+  // Các cặp (student, class) có ít nhất 1 lần PRESENT ở buổi TAUGHT trong tháng.
   const present = await prisma.attendance.findMany({
     where: {
       status: "PRESENT",
-      classSession: { date: { gte: from, lt: to }, ...(orgId ? { orgId } : {}) },
+      classSession: { status: "TAUGHT", date: { gte: from, lt: to }, ...(orgId ? { orgId } : {}) },
       ...(ownerTeacherId ? { student: { ownerTeacherId } } : {}),
     },
     select: { studentId: true, classSession: { select: { classId: true } } },
@@ -128,7 +128,7 @@ export const computeSoloIncome = async (
     where: {
       status: "PRESENT",
       student: { ownerTeacherId },
-      classSession: { date: { gte: from, lt: to }, ...(orgId ? { orgId } : {}) },
+      classSession: { status: "TAUGHT", date: { gte: from, lt: to }, ...(orgId ? { orgId } : {}) },
     },
     select: { student: { select: { tuition: true } } },
   });

@@ -42,6 +42,7 @@ const StudentForm = ({
   const [img, setImg] = useState<any>();
 
   const onSubmit = handleSubmit((data) => {
+    // Không upload ảnh mới → avatar undefined → server giữ ảnh cũ.
     formAction({ ...data, avatar: img?.secure_url });
   });
 

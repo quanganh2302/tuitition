@@ -41,7 +41,7 @@ const CountChartContainer = async ({ month: monthOffset = 0 }: { month?: number 
   const chotMap = new Map(chot.map((c) => [`${c.studentId}::${c.classId}`, c.totalAmount]));
 
   const atts = await prisma.attendance.findMany({
-    where: { status: "PRESENT", classSession: { date: { gte: from, lt: to }, ...org } },
+    where: { status: "PRESENT", classSession: { status: "TAUGHT", date: { gte: from, lt: to }, ...org } },
     select: {
       student: { select: { id: true, tuition: true } },
       classSession: { select: { classId: true, class: { select: { type: true } } } },

@@ -39,7 +39,7 @@ const FinanceChartContainer = async ({ year: yearOffset = 0 }: { year?: number }
   for (const c of chot) chotMap.set(`${c.studentId}::${c.classId}::${c.year}-${c.month}`, c.totalAmount);
 
   const atts = await prisma.attendance.findMany({
-    where: { status: "PRESENT", classSession: { date: { gte: from, lt: to }, ...org } },
+    where: { status: "PRESENT", classSession: { status: "TAUGHT", date: { gte: from, lt: to }, ...org } },
     select: {
       student: { select: { id: true, tuition: true } },
       classSession: { select: { classId: true, date: true } },

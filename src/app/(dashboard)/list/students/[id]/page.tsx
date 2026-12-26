@@ -28,10 +28,11 @@ const SingleStudentPage = async ({
     focusYear && focusMonth ? new Date(focusYear, focusMonth - 1, 1) : undefined;
 
   const student:
-    | (Student & { _count: { classes: number } })
+    | (Student & { classes: { id: string }[]; _count: { classes: number } })
     | null = await prisma.student.findUnique({
     where: { id },
-    include: { _count: { select: { classes: true } } },
+    // classes: form sửa cần để chọn sẵn lớp hiện tại (thiếu → lưu sẽ gỡ HS khỏi mọi lớp)
+    include: { classes: { select: { id: true } }, _count: { select: { classes: true } } },
   });
 
   if (!student) {

@@ -34,7 +34,7 @@ const AttendanceChartContainer = async ({ week = 0 }: { week?: number }) => {
   const atts = await prisma.attendance.findMany({
     where: {
       status: "PRESENT",
-      classSession: { date: { gte: from, lt: to }, ...orgWhere(getScope()) },
+      classSession: { status: "TAUGHT", date: { gte: from, lt: to }, ...orgWhere(getScope()) },
     },
     select: {
       student: { select: { tuition: true } },

@@ -22,7 +22,7 @@ const RevenueCard = async () => {
   const atts = await prisma.attendance.findMany({
     where: {
       status: "PRESENT",
-      classSession: { date: { gte: yearFrom, lt: yearTo }, ...orgWhere(getScope()) },
+      classSession: { status: "TAUGHT", date: { gte: yearFrom, lt: yearTo }, ...orgWhere(getScope()) },
     },
     select: {
       student: { select: { tuition: true } },
