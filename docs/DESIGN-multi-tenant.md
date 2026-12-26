@@ -2,7 +2,7 @@
 
 > Ghi lại chốt ngày 2026-08-08. Bổ sung cho [SPEC.md](SPEC.md) và
 > [DESIGN-roles-and-substitute.md](DESIGN-roles-and-substitute.md).
-> **Chưa triển khai code** — đây là bản thiết kế để duyệt rồi mới làm.
+> **Đã triển khai** (pha A–H, xem [ROADMAP.md](ROADMAP.md)). Luật cá nhân/trung tâm đang chạy: [RULES-solo-va-trung-tam.md](RULES-solo-va-trung-tam.md).
 
 ## Bối cảnh: từ private → public
 
@@ -28,7 +28,7 @@ mỗi trung tâm là một *tenant* và dữ liệu cách ly tuyệt đối vớ
 
 **Solo** = `org:admin` của một **org 1 người** + `role="admin"` + **có hồ sơ `Teacher`**
 (D1). Khác trung tâm ở đúng một điểm: solo tự tạo Teacher profile cho chủ tài khoản; trung
-tâm thì không. Solo mời thêm GV thì tự nhiên "biến" thành trung tâm — không cần thao tác đổi loại.
+tâm thì không. Solo **không thêm được GV** và không tự chuyển thành trung tâm (chốt 2026-08-10, thay ý tưởng ban đầu).
 
 ---
 
@@ -92,6 +92,8 @@ Gom vào **một helper** (vd `getScope()` trong `lib/`), trả `{ role, userId,
 giữ nguyên, chỉ chạy *bên trong* một org.
 
 ### GOLDEN RULE mới (bổ sung CLAUDE.md)
+> *(Hiện `createClass`/`createStudent` có gán `orgId` nhưng chưa kiểm tra vai trò và ID gửi lên.)*
+>
 > **Mọi query & mutation phải đi qua `getScope()`** để tự thêm `orgId`. Thiếu một chỗ = admin
 > trung tâm A đọc/sửa được dữ liệu trung tâm B. Một chỗ bypass duy nhất: `superadmin`.
 

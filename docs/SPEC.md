@@ -25,7 +25,10 @@ viên**. (Kiến trúc tenant: [DESIGN-multi-tenant.md](DESIGN-multi-tenant.md).
 | **Super-admin** (chủ hệ thống) | ✅ | Mọi trung tâm; chỉ quản tài khoản + số liệu tổng (trang `/platform`) |
 | **Trung tâm (admin)** | ✅ | Toàn quyền **trong trung tâm của mình**: giáo viên (+ **lương**), lớp, học viên, phụ huynh, học phí |
 | **Giáo viên** | ✅ | Chỉ **của mình** (trong trung tâm): lớp mình phụ trách, học viên mình phụ trách, điểm danh, học phí, lương của mình |
+| **Giáo viên cá nhân (solo)** | ✅ | Admin của tổ chức một người, kèm hồ sơ giáo viên: vừa quản vừa dạy |
 | Học viên / Phụ huynh | ❌ (giai đoạn này) | Chỉ là **dữ liệu**; chưa có portal đăng nhập |
+
+**Luật riêng cho cá nhân và trung tâm** (quyền, thu nhập/lương, dạy thay, hạn mức): [RULES-solo-va-trung-tam.md](RULES-solo-va-trung-tam.md).
 
 **Quy tắc data scoping (đã chốt ở D2 + multi-tenant):** học viên gán **trực tiếp** cho GV qua
 `Student.ownerTeacherId`; lớp qua `Class.teacherId`. Màn hình GV lọc theo chủ sở hữu; admin lọc
@@ -68,11 +71,15 @@ CRUD, liên kết học viên. Không đăng nhập.
 - **Tầng học viên** 🆕: tick từng HV có mặt trong mỗi buổi → nguồn dữ liệu cho **học phí** và **lương lớp trung tâm**.
 
 ### 3.6 Học phí — *(admin + GV)* 🔧
-- Tính theo **số buổi HV thực đi × đơn giá/buổi (của HV)**, gộp theo tháng.
+- Tính theo **số buổi "Đã dạy" mà HV có mặt × đơn giá/buổi (của HV)**, gộp theo tháng. Buổi nghỉ không tính.
+- **Chốt theo tháng** đang lọc. Khoản đã chốt không tự tính lại; có buổi điểm danh thêm sau khi chốt thì
+  danh sách cảnh báo để người dùng tự cập nhật số tiền.
 - Trạng thái **đã / chưa đóng** + danh sách **nhắc học phí**.
-- *(Nợ kỹ thuật: form nhập/tạo học phí `createTuition` chưa hoàn chỉnh.)*
+- *(Chưa có: ngày thu, phiếu thu, thu một phần.)*
 
 ### 3.7 Lương giáo viên — *(admin xem tất cả; GV xem của mình)* 🆕
+Phần này áp cho **trung tâm**; solo dùng "thu nhập" theo học phí, xem [RULES-solo-va-trung-tam.md](RULES-solo-va-trung-tam.md).
+
 Tính theo **tháng**, dựa trên điểm danh, công thức **theo loại lớp** (tham số lấy từ hồ sơ GV):
 
 - **Gia sư:** `số buổi đã học trong tháng × đơn giá/buổi`.
@@ -126,4 +133,4 @@ Một nguồn dữ liệu điểm danh nuôi cả hai phía → là phần nền
 2. **Pha 2 — Điểm danh HV → Học phí → Lương:** Attendance, tính học phí từng HV, engine lương theo tháng.
 3. **Pha 3 — Bài giảng PDF** + hoàn thiện dashboard.
 
-Schema đề xuất kèm theo: [schema.proposed.prisma](schema.proposed.prisma) *(bản nháp để duyệt, chưa áp dụng)*.
+Schema đang dùng: [prisma/schema.prisma](../prisma/schema.prisma).

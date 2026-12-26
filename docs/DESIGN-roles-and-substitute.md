@@ -8,6 +8,8 @@
 > tất cả" = admin **của trung tâm đó** (lọc theo `orgId`), không phải toàn hệ thống. Xem
 > [DESIGN-multi-tenant.md](DESIGN-multi-tenant.md).
 
+> 📌 Luật đang chạy trong code cho cá nhân/trung tâm: [RULES-solo-va-trung-tam.md](RULES-solo-va-trung-tam.md). File này giữ lý do của các quyết định.
+
 ## Bối cảnh: app chạy 2 chế độ
 
 App phải dùng được cho **cả giáo viên đơn lẻ lẫn trung tâm nhiều giáo viên**:
@@ -31,7 +33,7 @@ App phải dùng được cho **cả giáo viên đơn lẻ lẫn trung tâm nhi
 | Trang | Teacher (phần của mình) | Admin (tất cả) |
 |---|---|---|
 | Học sinh | tạo/sửa/xem (tạo là tự gán vào lớp mình) | toàn bộ, chọn GV sở hữu |
-| Phụ huynh | của HS mình | tất cả |
+| Phụ huynh | chỉ xem, của HS mình | tất cả |
 | Lớp | tạo/sửa lớp mình | tất cả + gán GV |
 | Điểm danh | buổi lớp mình + buổi mình dạy thay | tất cả |
 | Học phí | HS lớp mình (đánh dấu đã đóng) | tất cả |
@@ -47,13 +49,13 @@ Tách 3 khái niệm từng bị gộp:
 
 Hệ quả:
 - **Lương tính theo `taughtById`** (không theo chủ lớp), áp cho cả lớp trung tâm & gia sư. → sửa SPEC §3.7: duyệt buổi `TAUGHT` nhóm theo `taughtById`.
-- **Scoping**: "buổi của tôi" = buổi thuộc lớp tôi **HOẶC** buổi có `taughtById = tôi` (để người dạy thay điểm danh được).
+- **Scoping**: "buổi của tôi" = buổi thuộc lớp tôi **HOẶC** buổi có `taughtById = tôi` (để người dạy thay điểm danh được). *(Quyền điểm danh đã có; danh sách buổi và lịch chưa hiện buổi dạy thay.)*
 - **Học phí & điểm danh học viên**: KHÔNG đổi (HV vẫn đóng tiền lớp; vẫn điểm danh ai đi học).
 
 ## Quyết định (đã chốt 2026-08-03)
 
 - **D1. ✅ Danh tính solo:** người dùng đơn lẻ = tài khoản **admin có kèm hồ sơ `Teacher`** — vừa quản lý vừa dạy (có lương). Trung tâm = 1+ admin + nhiều teacher thuần.
-- **D2. ⏳ Sở hữu học sinh (đề xuất (b), chờ xác nhận cuối):** thêm `Student.ownerTeacherId` (giáo viên phụ trách chính) để HS tồn tại được khi chưa vào lớp. Scoping "HS của tôi" = `ownerTeacherId = tôi`. Teacher tạo → tự gán mình; admin tạo → chọn GV phụ trách. (Phương án (a) "chỉ qua lớp" bị bỏ vì HS chưa vào lớp sẽ biến mất khỏi màn hình GV — không hợp solo.)
+- **D2. ✅ Sở hữu học sinh (đã làm theo (b)):** thêm `Student.ownerTeacherId` (giáo viên phụ trách chính) để HS tồn tại được khi chưa vào lớp. Scoping "HS của tôi" = `ownerTeacherId = tôi`. Teacher tạo → tự gán mình; admin tạo → chọn GV phụ trách. (Phương án (a) "chỉ qua lớp" bị bỏ vì HS chưa vào lớp sẽ biến mất khỏi màn hình GV — không hợp solo.)
 - **D3. ✅ Dạy thay tính đơn giá của CHỦ LỚP:** mỗi buổi có "giá trị" cố định theo tham số lương của chủ lớp; giá trị đó trả cho người thực dạy (`taughtById`), KHÔNG dùng tham số của người dạy thay.
 - **D4. ✅ Dạy thay CHỈ ở chế độ trung tâm, do admin gán.** Solo không có dạy thay (1 giáo viên). → `taughtById` mặc định = chủ lớp; chỉ admin được đổi sang GV khác.
 

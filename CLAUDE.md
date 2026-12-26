@@ -4,29 +4,29 @@
 > Lucas Dev "full-stack-school"** (UI sạch, đầy đủ), rồi áp domain trung tâm nhạc theo thiết kế
 > của mình. **File này là điểm vào context — đọc trước tiên.**
 
-## ⚠️ TRẠNG THÁI: ĐANG REBUILD (đọc kỹ)
+## TRẠNG THÁI (cập nhật 2026-12-26)
 
-Project này = copy từ template demo (domain TRƯỜNG HỌC) + schema music-center. **Phần lớn code
-demo hiện còn tham chiếu model trường học (Subject/Exam/Lesson-school/Grade/Result/Event) nên
-CHƯA build được** — đó là bình thường, đang trong quá trình rewire sang domain music-center.
+Đã rewire xong sang domain music-center, build được, multi-tenant đã chạy và đã deploy. Database trong
+`.env` có **DỮ LIỆU THẬT** của giáo viên: không seed, reset hay test ghi lên đó.
 Tiến độ + việc cần làm: **[docs/ROADMAP.md](docs/ROADMAP.md)**.
 
 ## Nguồn context đầy đủ (đọc theo thứ tự)
 
 1. **[docs/SPEC.md](docs/SPEC.md)** — chức năng nghiệp vụ đầy đủ + vai trò/phân quyền.
 2. **[docs/DESIGN-roles-and-substitute.md](docs/DESIGN-roles-and-substitute.md)** — mô hình SỞ HỮU + DẠY THAY + các quyết định đã chốt (D1–D4).
-3. **[docs/DESIGN-multi-tenant.md](docs/DESIGN-multi-tenant.md)** — chuyển sang PUBLIC app + MULTI-TENANT (Clerk Orgs, 3 tầng: super-admin/admin trung tâm/GV). _(chốt 2026-08-08, chưa code.)_
+3. **[docs/DESIGN-multi-tenant.md](docs/DESIGN-multi-tenant.md)** — chuyển sang PUBLIC app + MULTI-TENANT (Clerk Orgs, 3 tầng: super-admin/admin trung tâm/GV). _(đã code.)_
+   **[docs/RULES-solo-va-trung-tam.md](docs/RULES-solo-va-trung-tam.md)** — LUẬT ĐANG CHẠY cho giáo viên cá nhân/trung tâm (quyền, học phí, lương, dạy thay, hạn mức). Đọc trước khi sửa các phần này.
 4. **[docs/ROADMAP.md](docs/ROADMAP.md)** — kế hoạch từng pha + đang ở đâu.
 5. **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — pattern code (list page, actions, forms). _(mô tả pattern chung; cấu trúc thư mục ở đó là của project cũ, dùng làm tham chiếu pattern.)_
 
 ## Domain — tóm tắt (chi tiết ở SPEC/DESIGN)
 
 - **Sở hữu**: mỗi HS/lớp thuộc 1 giáo viên (`Student.ownerTeacherId`, `Class.teacherId`). Teacher toàn quyền CRUD phần của mình; admin thấy & quản tất cả + tài khoản GV + tham số lương. **Solo** = tài khoản admin có kèm hồ sơ Teacher (vừa quản vừa dạy). Chạy được cho cả GV đơn lẻ lẫn trung tâm.
-  > ⚠️ **Sắp đổi (Phase 5 — public/multi-tenant, đã thiết kế, chưa code):** app thành PUBLIC, nhiều trung tâm cùng DB. "admin" = admin **của một trung tâm** (lọc theo `orgId`, KHÔNG còn thấy tất cả); trên cùng là **super-admin** (chủ hệ thống, thấy mọi trung tâm). Chi tiết: [docs/DESIGN-multi-tenant.md](docs/DESIGN-multi-tenant.md).
+  > **Multi-tenant (đã chạy):** app PUBLIC, nhiều trung tâm cùng DB. "admin" = admin **của một trung tâm** (lọc theo `orgId`, KHÔNG còn thấy tất cả); trên cùng là **super-admin** (chủ hệ thống, thấy mọi trung tâm). Chi tiết: [docs/DESIGN-multi-tenant.md](docs/DESIGN-multi-tenant.md).
 - **Loại lớp** (`Class.type`): `CENTER` (lớp nhóm) / `PRIVATE` (gia sư 1-1).
 - **Điểm danh cấp học viên** (`Attendance`: classSession+student+status) → nuôi **học phí** và **lương**.
 - **Dạy thay** (`ClassSession.taughtById`): lương buổi trả cho **người thực dạy**, nhưng tính theo **đơn giá của CHỦ LỚP**; chỉ có ở chế độ trung tâm, **admin gán**; solo không có.
-- **Học phí** (HS/tháng): số buổi HS có mặt × đơn giá/buổi → `MonthlyTuition`.
+- **Học phí** (HS/tháng): số buổi `TAUGHT` HS có mặt × đơn giá/buổi → `MonthlyTuition`. Khoản đã chốt không tự tính lại.
 - **Lương** (GV/tháng): gia sư = Σ buổi × đơn giá; lớp TT = Σ mỗi buổi (mốc cố định + số HS có mặt × hệ số). Tham số lương theo TỪNG giáo viên (`privateRatePerSession`, `centerBasePerSession`, `centerRatePerStudent`).
 
 ## Tech stack
@@ -44,9 +44,9 @@ TeacherDetail/StudentDetail/Forms/Dashboard/Auth/Platform/Suspended/Notification
 
 ## Hạ tầng ĐÃ CÓ (dùng lại, đừng dựng mới)
 
-- **Neon DB**: schema music-center đã migrate — 29 migrations, `prisma migrate status` = up-to-date.
+- **Neon DB**: schema music-center đã migrate — 35 migrations, `prisma migrate status` = up-to-date.
   Trong `.env`: `DATABASE_URL` (pooled) + `DIRECT_URL` (direct, cho migrate) + `sslmode=require`.
-  Data hiện chỉ vài record test (xoá/seed lại được thoải mái).
+  ⚠️ Có dữ liệu thật (học sinh, buổi học, học phí từ 2024) — KHÔNG xoá/seed lại.
 - **Clerk**: instance `musical-mako-27`. **Đã cấu hình session token** claim `{"metadata":"{{user.public_metadata}}"}`
   (bắt buộc, không có thì middleware không thấy role). Có user `admin` (username `admin`) + vài test teacher.
   **Organizations đã BẬT (2026-08-08)**; code đã cách ly tenant qua `orgId` (Phase B — golden rule #11).
