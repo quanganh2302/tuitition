@@ -75,7 +75,8 @@ const SignUpPage = () => {
       // Reload để token mới nạp publicMetadata (role + orgId) provisionAccount vừa set → getScope đọc được.
       // (setActive organization chỉ để tiện; scoping đọc orgId từ publicMetadata, không cần active org.)
       await setActive({ session: res.createdSessionId, organization: prov.orgId });
-      window.location.href = "/admin";
+      // window.location không tự thêm basePath như router của Next.
+      window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin`;
     } catch (e: any) {
       setErr(
         e?.errors?.[0]?.longMessage ||

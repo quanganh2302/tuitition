@@ -31,7 +31,8 @@ const Pagination = ({ page, count }: { page: number; count: number }) => {
   const changePage = (newPage: number) => {
     const params = new URLSearchParams(window.location.search);
     params.set("page", newPage.toString());
-    router.push(`${window.location.pathname}?${params}`);
+    // Chỉ đưa query: window.location.pathname đã có basePath, router.push thêm lần nữa là sai trang.
+    router.push(`?${params}`);
   };
   return (
     // pr-20: chừa chỗ cho nút hỗ trợ nổi 56px ở góc phải dưới (SupportHub), không thì nó đè nút "Sau".

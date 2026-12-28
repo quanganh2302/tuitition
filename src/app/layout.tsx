@@ -26,7 +26,9 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
   return (
-    <ClerkProvider>
+    // Đã đăng nhập sẵn thì form Clerk tự chuyển tới đây bằng URL đầy đủ, Next không thêm basePath.
+    // Vào /admin; vai trò khác thì middleware đưa về đúng trang của mình.
+    <ClerkProvider signInFallbackRedirectUrl={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin`}>
       <html lang={locale}>
         <body className={inter.className}>
           <NextIntlClientProvider messages={messages}>
